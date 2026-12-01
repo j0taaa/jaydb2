@@ -412,6 +412,7 @@ function contextoRaceVisual(){
   `<g class="anim-pop" ${delay(2.1)}>${iconAt('infinity',282,66,60,'tone-gold')}</g></svg>`;
 }
 // Slide processo: animated walk through the whole process in three click-advanced stages (valid admission, execution and Commit, invalid version refused).
+// staged:true makes the player finish a stage that is still playing before an advance reveals the next one, so stages never overlap.
 // Every element's resting style is the final frame, which print/PDF and reduced motion show.
 function processFigure(){
   const F='font-family="DeckInter,Arial,sans-serif"', M=`font-family="'DejaVu Sans Mono','Courier New',monospace"`;
@@ -482,7 +483,7 @@ const slides=[
  sources:[sources.artifact,sources.laws,sources.necula]
 },
 {
- id:'processo',title:'O processo completo',seconds:40,
+ id:'processo',title:'O processo completo',seconds:40,staged:true,
  html:`<p class="kicker">Visão geral</p><h2>O processo completo</h2>${processFigure()}`,
  bottom:'Animação ilustrativa; o código é simplificado. Os passos seguem o serviço real.',
  notes:`Antes dos detalhes, o processo inteiro. O cliente escreve o programa e, junto, o certificado: a prova de que toda leitura é das próprias notas: o programa só lê dentro do ramo em que a chave é de quem chamou. Envia os dois ao banco. Os dois verificadores, Bend e BendTT, conferem a prova. [→] O código é compilado, e só executa depois que os dois aceitam; então publica o resultado com Commit. [→] Agora uma versão que tenta ler a nota de Bob: a prova não fecha, os verificadores recusam, e o programa nem começa; o estado fica intacto. O banco executa só o que tem prova aceita, não importa quem escreveu o programa: uma pessoa, um LLM ou um atacante.`,

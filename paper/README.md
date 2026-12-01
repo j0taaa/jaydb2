@@ -77,7 +77,9 @@ Deliverables are ignored build products:
 - `.build/tcc/output/defense-slides.json` (slide titles, IDs, timing and appendix status)
 
 Use arrow keys or Space to navigate, N for notes, F for fullscreen and O for the
-slide index. Reveals advance before the next slide. The presentation stops at
+slide index. Reveals advance before the next slide. On the process slide, an
+advance while a stage is still playing only completes that stage, so stages
+never overlap. The presentation stops at
 the final main slide; question slides remain accessible through the index.
 Printing includes every slide. The planned main-slide allocation is **18min10s**. The generated
 notes report the current speaking-word count.

@@ -57,8 +57,15 @@
     sections[current].hidden=true;sections[current].classList.remove('entered');current=Math.max(0,Math.min(slides.length-1,index));revealed=step;
     sections[current].hidden=false;update();enter(sections[current]);
   }
-  function next(){if(revealed<maxStep()){revealed++;update();}else if(current!==mainCount-1&&current<slides.length-1)show(current+1);}
-  function previous(){if(revealed>0){revealed--;update();}else if(current>0){show(current-1);revealed=maxStep();update();}}
+  // On a staged slide, an advance while the current stage is still playing only jumps it to its final frame.
+  function finishStage(){
+    if(!slides[current].staged||!sections[current].getAnimations)return false;
+    const running=sections[current].getAnimations({subtree:true}).filter(a=>a.playState==='running'&&Number.isFinite(a.effect.getComputedTiming().endTime));
+    running.forEach(a=>a.finish());return running.length>0;
+  }
+  function next(){if(revealed<maxStep()){if(finishStage())return;revealed++;update();}else if(current!==mainCount-1&&current<slides.length-1)show(current+1);}
+  // Coming back onto a staged slide lands on its last step already drawn, not with every stage replaying at once.
+  function previous(){if(revealed>0){revealed--;update();}else if(current>0){show(current-1);revealed=maxStep();update();if(revealed>0)finishStage();}}
   function notes(){const visible=$('notes').hidden;$('notes').hidden=!visible;$('notes-toggle').setAttribute('aria-expanded',String(visible));}
   function overview(){if($('overview').open)$('overview').close();else $('overview').showModal();}
   async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('announcement').textContent='O navegador não oferece tela cheia.';}catch{$('announcement').textContent='Não foi possível ativar a tela cheia neste navegador.';}}
