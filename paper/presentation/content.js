@@ -274,7 +274,7 @@ const oqueePin=(n,x,y,d)=>`<span class="oquee-pin" style="left:${x}%;top:${y}%">
 // Slide leis: one law card with an allowed and a refused example and when the law is checked.
 const leisCard=(name,title,rule,ok,no,when,whenIcon,whenCls)=>`<article class="leis-card"><header>${badge(name,{size:56,tone:'green'})}<h3>${title}</h3></header><p class="leis-rule">${rule}</p><ul class="leis-examples"><li>${icon('check',{size:30,cls:'tone-green'})}<span>${ok}</span></li><li>${icon('x',{size:30,cls:'tone-coral'})}<span>${no}</span></li></ul><footer class="leis-when ${whenCls}">${icon(whenIcon,{size:30})}<span>${when}</span></footer></article>`;
 // ── Group 2 helpers ──
-// Slide 10 (metodo): one small pictogram per research question, drawn on a 420×140 grid.
+// Slide metodo: one small pictogram per research question, drawn on a 420×140 grid.
 function metodoPictogram(n){
   const pic=body=>`<svg class="metodo-pic" viewBox="0 0 420 160" role="presentation" aria-hidden="true">${body}</svg>`;
   if(n===1)return pic(
@@ -294,7 +294,7 @@ function metodoPictogram(n){
     [[26,74],[80,112],[134,50]].map(([x,h],i)=>`<rect class="metodo-bar anim-grow-y" ${delay(.2+i*.15)} x="${x}" y="${140-h}" width="40" height="${h}" rx="4"/>`).join('')+
     iconAt('clock',218,40,76,'tone-green anim-fade-up')+iconAt('gpu',318,38,86,'tone-coral anim-pop'));
 }
-// Slide 11 (arquitetura): stage card with an icon, a title and short lines; tag adds a trust-layer chip.
+// Slide arquitetura: stage card with an icon, a title and short lines; tag adds a trust-layer chip.
 const arqCard=(x,y,w,h,name,title,lines,{kind='',tag=''}={})=>
   `<rect class="box ${kind}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>`+
   iconAt(name,x+24,y+22,44,'tone-green')+
@@ -321,13 +321,13 @@ function arquiteturaFigure(){return figure('Admissão: Node prepara o Book com p
   `<g class="anim-fade-up" ${delay(.2)}>${arqCard(690,342,340,236,'server','Host Rust','executa a decisão|Commit: publica|Keep: preserva',{tag:'T3'})}</g>`+
   `<path class="edge anim-draw" ${delay(.5)} d="M1030 460H1092" marker-end="url(#flow-tip)"/>`+
   `<g class="anim-fade-up" ${delay(.65)}>${arqCard(1100,342,300,236,'database','Estado','publicado; base|da próxima chamada')}</g>`),580);}
-// Slide 13 (aplicacoes): one card per application.
+// Slide aplicacoes: one card per application.
 function aplicacaoCard([name,iconName,what,access,publish,invalid],i){
   return `<section class="aplic-card anim-fade-up" ${delay(.1+i*.15)}><header>${badge(iconName,{size:56,tone:'mint'})}<div><h3>${name}</h3><p class="aplic-what">${what}</p></div></header>`+
   `<div class="aplic-rules"><div><p class="aplic-label">${icon('shield-check',{size:26,cls:'tone-green'})}Em cada acesso</p><p>${access}</p></div><div><p class="aplic-label">${icon('database',{size:26,cls:'tone-green'})}Ao publicar</p><p>${publish}</p></div></div>`+
   `<p class="aplic-invalid">${icon('x',{size:26,cls:'tone-coral'})}<span><strong>Rejeitada:</strong> ${invalid}</span></p></section>`;
 }
-// Slide 14 (evidencia): three complementary kinds of correctness evidence.
+// Slide evidencia: three complementary kinds of correctness evidence.
 const evidenciaStat=(n,text)=>`<div class="evid-stat"><span class="evid-number">${pt(n,0)}</span><span class="evid-stat-label">${text}</span></div>`;
 const evidenciaCheck=text=>`<li>${icon('check',{size:26,cls:'tone-green'})}${text}</li>`;
 function evidenciaCard(step,{iconName,tone,title,question,text,body,checker,checkerIcon}){
@@ -482,13 +482,6 @@ const slides=[
  sources:[sources.artifact,sources.laws,sources.necula]
 },
 {
- id:'bend',title:'O que é Bend 2',seconds:60,
- html:`<p class="kicker">A linguagem</p><h2>O que é Bend 2</h2><div class="bend-origin anim-fade" ${delay(.1)}>${bendFlag()}<div><strong>Criada pelo brasileiro Victor Taelin</strong><span>Higher Order Company</span></div></div>${bendTimeline()}<div class="bend-main"><figure class="bend-code fragment" data-step="1"><div class="anim-fade-up"><pre aria-label="Trecho da lei de acesso da aplicação de notas em Bend">${bendCode()}</pre></div></figure><div class="bend-rows"><div class="fragment" data-step="1"><ul class="anim-fade-up" ${delay(.15)}>${bendRow('proof','Tipos dependentes','A lei é um tipo; a prova é uma função desse tipo.')}${bendRow('hourglass','Toda função termina','A recursão só desce em partes menores da entrada.')}</ul></div><div class="fragment" data-step="2"><ul class="anim-fade-up">${bendRow('shield-check','Dois verificadores','Bend e o núcleo BendTT, provado consistente em Lean.')}${bendRow('gpu','C nativo e GPU','Compila para C; <code>f!(x)</code> executa a chamada na GPU.')}</ul></div></div></div><p class="bend-band fragment" data-step="3"><span class="anim-fade-up">${icon('check',{size:34,cls:'tone-green'})}No JayDB2, a prova é checada sobre as mesmas funções que são compiladas e executadas.</span></p>`,
- bottom:'Fontes: repositório e guia do Bend 2.0.39 (github.com/bendlang/bend). Código: trecho simplificado da lei de acesso da aplicação de notas.',
- notes:`As leis, os programas, as provas e o núcleo verificado do JayDB2 são escritos em Bend 2, uma linguagem criada pelo pesquisador brasileiro Victor Taelin, da Higher Order Company. O Bend 1, de 2024, era conhecido pelo paralelismo automático em CPU e GPU. O Bend 2, lançado em setembro de 2026, é uma linguagem nova, com provas; uso a versão 2.0.39. [→] Bend tem tipos dependentes: uma lei é um tipo, e a prova é uma função desse tipo. No exemplo, a lei de acesso da aplicação de notas: um usuário comum só lê chaves que começam com o próprio nome, e o administrador lê todas. O certificado é a prova de que toda leitura do programa satisfaz essa lei. Toda função precisa terminar; senão, uma função infinita provaria qualquer coisa. [→] Dois verificadores conferem as provas: o do Bend e o núcleo BendTT, cuja consistência está provada em Lean. O mesmo código compila para C nativo, e uma chamada marcada com exclamação vai para a GPU. [→] Para o JayDB2, isso significa que a prova vale para as funções que de fato executam. Como a linguagem é nova, compilador e runtime ficam na base de confiança.`,
- sources:[{label:'Bend 2 (repositório e guia)',url:'https://github.com/bendlang/bend'},sources.proofs]
-},
-{
  id:'processo',title:'O processo completo',seconds:40,
  html:`<p class="kicker">Visão geral</p><h2>O processo completo</h2>${processFigure()}`,
  bottom:'Animação ilustrativa; o código é simplificado. Os passos seguem o serviço real.',
@@ -496,17 +489,10 @@ const slides=[
  sources:[sources.laws,sources.artifact]
 },
 {
- id:'admissao',title:'Como um programa é admitido',seconds:40,
- html:`<p class="kicker">Admissão</p><h2>Como um programa é admitido</h2><p class="small diagram-intro">O cliente demonstra que seu programa respeita as leis instaladas pelo administrador.</p>${admissionFigure()}`,
- bottom:'',
- notes:`Este é o caminho de um pedido. O administrador já instalou esquema e leis. O cliente envia programa, prova, argumentos e credencial. O verificador confere se a prova tem o tipo exigido pelas leis e se está ligada ao programa exato que vai executar. [→] Se aceita, o programa roda num estado de trabalho privado, sobre o estado atual. [→] Se rejeita, o programa nem começa e o estado fica como estava. A prova é um objeto formal checado por máquina, não uma explicação em linguagem natural nem uma aprovação dada pelo gerador.`,
- sources:[sources.laws,sources.artifact]
-},
-{
  id:'pedido',title:'Um pedido de Alice',seconds:35,
  html:`<p class="kicker">Exemplo: notas compartilhadas</p><h2>Um pedido de Alice</h2><div class="pedido-layout"><section><div class="pedido-request anim-fade-up">${badge('user',{size:72,tone:'green'})}<p class="request">Salve uma nota para mim e inclua essa nota na minha lista.</p></div><div class="fragment" data-step="1"><div class="pedido-group pedido-must anim-fade-up"><h3>${badge('check',{size:56,tone:'green'})}O programa deve</h3><ul><li>${icon('file',{size:34,cls:'tone-green'})}<span>criar a nota <code>alice/n1</code></span></li><li>${icon('table',{size:34,cls:'tone-green'})}<span>incluir <code>n1</code> no diretório de Alice</span></li></ul></div></div><div class="fragment" data-step="2"><div class="pedido-group pedido-mustnot anim-fade-up"><h3>${badge('x',{size:56,tone:'coral'})}E não pode</h3><ul><li>${icon('lock',{size:34,cls:'tone-coral'})}<span>ler ou alterar notas de Bob, como <code>bob/n7</code></span></li></ul></div></div></section><figure class="pedido-figure"><div class="pedido-image"><img src="assets/notes-collections.webp" alt="Ilustração conceitual: notas de dois donos no mesmo recipiente, cada grupo com sua própria ficha de índice."><span class="pedido-tag pedido-tag-alice anim-pop" ${delay(.3)}><i></i>Alice</span><span class="pedido-tag pedido-tag-bob anim-pop" ${delay(.45)}><i></i>Bob</span><span class="fragment pedido-tag-step" data-step="1"><span class="pedido-tag pedido-tag-new anim-pop">${icon('sparkle',{size:26})}Nota + entrada no diretório</span></span></div><figcaption>Uma tabela de notas · um diretório por usuário</figcaption></figure></div>`,
  bottom:'Identificadores n1 e n7 ilustrativos. A interface recebe programa e certificado em Bend.',
- notes:`Vou acompanhar um pedido simples. Alice pede: salve uma nota para mim e inclua essa nota na minha lista. No sistema há uma única tabela de notas, compartilhada por todos, e um diretório por usuário. [→] Para atender o pedido, o programa faz duas escritas: cria a nota alice/n1 e inclui n1 no diretório de Alice. [→] E não pode ler nem alterar notas de Bob, como bob/n7, mesmo estando na mesma tabela. Os identificadores são ilustrativos.`,
+ notes:`Na animação, o programa só lia uma nota. Agora vou acompanhar um pedido que exige duas escritas. Alice pede: salve uma nota para mim e inclua essa nota na minha lista. No sistema há uma única tabela de notas, compartilhada por todos, e um diretório por usuário. [→] Para atender o pedido, o programa faz duas escritas: cria a nota alice/n1 e inclui n1 no diretório de Alice. [→] E não pode ler nem alterar notas de Bob, como bob/n7, mesmo estando na mesma tabela. Os identificadores são ilustrativos.`,
  sources:[sources.rls]
 },
 {
@@ -538,24 +524,24 @@ const slides=[
  sources:[sources.laws,sources.proofs]
 },
 {
- id:'llms',title:'Onde os LLMs entram',seconds:60,
- html:`<p class="kicker">Autoria assistida por IA</p><h2>Onde os LLMs entram</h2><div class="llm-layout"><section>${llmFigure()}<ul class="llms-points"><li class="anim-fade-up" ${delay(.2)}>${icon('warning',{size:40,cls:'tone-coral'})}<span>Código gerado pode parecer correto e estar errado.</span></li><li class="fragment" data-step="1">${icon('shield-check',{size:40,cls:'tone-green'})}<span>Confia-se nas leis e no verificador, não no modelo.</span></li><li class="fragment" data-step="2">${icon('refresh',{size:40,cls:'tone-coral'})}<span>Prova rejeitada: o gerador corrige e tenta de novo.</span></li></ul></section><figure class="illustration"><img src="assets/program-proof-generator.webp" alt="Ilustração conceitual: gerador produz programa e certificado em folhas separadas diante de um portal de verificação independente."/></figure></div>`,
- bottom:`Geração de provas por LLMs: Baldur (Isabelle/HOL), Misu et al. (Dafny), AutoVerus (Verus). O JayDB2 trata do lado que recebe as provas.`,
- notes:`LLMs e agentes já escrevem código que lê e altera dados, e esse código pode parecer correto e estar errado. Revisar à mão cada programa gerado não acompanha esse volume. No JayDB2, o usuário expressa uma intenção, e o LLM, com bibliotecas de provas, produz programa e prova. [→] O verificador do banco confere a prova contra as leis instaladas. A resposta é sim ou não e não depende da explicação do modelo: confia-se nas leis e no verificador, que está em T1, não no gerador. [→] Se a prova não passa, o gerador recebe a rejeição, corrige e tenta de novo; nada executa nesse meio-tempo. Trabalhos como Baldur, o de Misu e colegas e o AutoVerus estudam a geração das provas; o JayDB2 trata do lado que as recebe. O uso de IA neste trabalho está declarado no artigo e no apêndice.`,
- sources:[sources.ai,sources.baldur,sources.misu,sources.autoverus]
+ id:'bend',title:'O que é Bend 2',seconds:60,
+ html:`<p class="kicker">A linguagem</p><h2>O que é Bend 2</h2><div class="bend-origin anim-fade" ${delay(.1)}>${bendFlag()}<div><strong>Criada pelo brasileiro Victor Taelin</strong><span>Higher Order Company</span></div></div>${bendTimeline()}<div class="bend-main"><figure class="bend-code fragment" data-step="1"><div class="anim-fade-up"><pre aria-label="Trecho da lei de acesso da aplicação de notas em Bend">${bendCode()}</pre></div></figure><div class="bend-rows"><div class="fragment" data-step="1"><ul class="anim-fade-up" ${delay(.15)}>${bendRow('proof','Tipos dependentes','A lei é um tipo; a prova é uma função desse tipo.')}${bendRow('hourglass','Toda função termina','A recursão só desce em partes menores da entrada.')}</ul></div><div class="fragment" data-step="2"><ul class="anim-fade-up">${bendRow('shield-check','Dois verificadores','Bend e o núcleo BendTT, provado consistente em Lean.')}${bendRow('gpu','C nativo e GPU','Compila para C; <code>f!(x)</code> executa a chamada na GPU.')}</ul></div></div></div><p class="bend-band fragment" data-step="3"><span class="anim-fade-up">${icon('check',{size:34,cls:'tone-green'})}No JayDB2, a prova é checada sobre as mesmas funções que são compiladas e executadas.</span></p>`,
+ bottom:'Fontes: repositório e guia do Bend 2.0.39 (github.com/bendlang/bend). Código: trecho simplificado da lei de acesso da aplicação de notas.',
+ notes:`Como essas regras são escritas para que uma máquina as confira? As leis, os programas, as provas e o núcleo verificado do JayDB2 são escritos em Bend 2, uma linguagem criada pelo pesquisador brasileiro Victor Taelin, da Higher Order Company. O Bend 1, de 2024, era conhecido pelo paralelismo automático em CPU e GPU. O Bend 2, lançado em setembro de 2026, é uma linguagem nova, com provas; uso a versão 2.0.39. [→] Bend tem tipos dependentes: uma lei é um tipo, e a prova é uma função desse tipo. No exemplo, a lei de acesso da aplicação de notas: um usuário comum só lê chaves que começam com o próprio nome, e o administrador lê todas. O certificado é a prova de que toda leitura do programa satisfaz essa lei. Toda função precisa terminar; senão, uma função infinita provaria qualquer coisa. [→] Dois verificadores conferem as provas: o do Bend e o núcleo BendTT, cuja consistência está provada em Lean. O mesmo código compila para C nativo, e uma chamada marcada com exclamação vai para a GPU. [→] Para o JayDB2, isso significa que a prova vale para as funções que de fato executam. Como a linguagem é nova, compilador e runtime ficam na base de confiança.`,
+ sources:[{label:'Bend 2 (repositório e guia)',url:'https://github.com/bendlang/bend'},sources.proofs]
 },
 {
- id:'metodo',title:'Como o trabalho foi avaliado',seconds:40,
- html:`<p class="kicker">Problema de pesquisa e método</p><h2>Como o trabalho foi avaliado</h2><div class="metodo-grid"><section class="metodo-card">${metodoPictogram(1)}<p class="metodo-n">RQ1</p><h3>Ligar a prova ao programa que executa</h3><p>Especificação e teoremas sobre as funções executáveis.</p></section><section class="metodo-card fragment" data-step="1">${metodoPictogram(2)}<p class="metodo-n">RQ2</p><h3>Combinar acesso e consistência</h3><p>Aplicações certificadas e variantes inválidas direcionadas.</p></section><section class="metodo-card fragment" data-step="2">${metodoPictogram(3)}<p class="metodo-n">RQ3</p><h3>Medir custo, reuso e CUDA</h3><p>Experimentos nativos com resultados e estados conferidos.</p></section></div>`,
- bottom:'Objetivo geral: implementar e avaliar o serviço, com ligação explícita entre certificado, execução e publicação.',
- notes:`A pesquisa se organiza em três perguntas. A primeira: como ligar o certificado aceito ao programa que de fato executa. A resposta é uma especificação e teoremas sobre as próprias funções executáveis do banco. [→] A segunda: se as leis conseguem combinar permissão em cada acesso com consistência na publicação. Para isso construí aplicações certificadas e variantes inválidas, cada uma feita para quebrar uma obrigação específica. [→] A terceira mede o custo do protótipo, o efeito da preparação, que permite reutilizar uma prova, e a execução opcional em CUDA. Os números vêm dos experimentos retidos no repositório.`,
- sources:[sources.evidence,sources.proofs]
+ id:'admissao',title:'Como um programa é admitido',seconds:40,
+ html:`<p class="kicker">Admissão</p><h2>Como um programa é admitido</h2><p class="small diagram-intro">O cliente demonstra que seu programa respeita as leis instaladas pelo administrador.</p>${admissionFigure()}`,
+ bottom:'',
+ notes:`Quando o banco recebe a prova, como confere que ela vale para o programa exato que vai executar? Este é o caminho de um pedido. O administrador já instalou esquema e leis. O cliente envia programa, prova, argumentos e credencial. O verificador confere se a prova tem o tipo exigido pelas leis e se está ligada ao programa exato que vai executar. [→] Se aceita, o programa roda num estado de trabalho privado, sobre o estado atual. [→] Se rejeita, o programa nem começa e o estado fica como estava. A prova é um objeto formal checado por máquina, não uma explicação em linguagem natural nem uma aprovação dada pelo gerador.`,
+ sources:[sources.laws,sources.artifact]
 },
 {
  id:'arquitetura',title:'Da prova ao código executado',seconds:75,
  html:`<p class="kicker">Arquitetura</p><h2>Da prova ao código executado</h2>${arquiteturaFigure()}`,
  bottom:'Bend 2.0.39 / BendTT · Rust 1.98.0 · Node 24.19.0 · Clang 19.1.1',
- notes:`O diagrama tem duas faixas: a admissão, antes de qualquer execução, e a execução de cada chamada. Na admissão, o Node monta o Book, o conjunto de definições Bend com programa e prova. Os dois verificadores, Bend e BendTT, conferem esse mesmo Book, e os dois precisam aceitar; eles estão em T1. [→] O mesmo Book é compilado para C e para um executável nativo; essa compilação é confiada, em T2. O ponto central é o vínculo: selos conferem o Book antes e depois da emissão do C, e hashes ligam o executável às fontes verificadas. Nada é liberado antes disso, e esse vínculo também está em T1. [→] A cada chamada roda um worker cujas funções são escritas e provadas em Bend: o Gate autentica e inicia exatamente o programa admitido, o interpretador executa cada ação e o finalizador decide entre Commit e Keep. As funções são provadas; a execução nativa delas depende de T2. [→] O host Rust só executa essa decisão: publica ou preserva o estado. Essa parte física é T3. A próxima chamada parte do estado publicado.`,
+ notes:`Agora, como esse vínculo é mantido na implementação. O diagrama tem duas faixas: a admissão, antes de qualquer execução, e a execução de cada chamada. Na admissão, o Node monta o Book, o conjunto de definições Bend com programa e prova. Os dois verificadores, Bend e BendTT, conferem esse mesmo Book, e os dois precisam aceitar; eles estão em T1. [→] O mesmo Book é compilado para C e para um executável nativo; essa compilação é confiada, em T2. O ponto central é o vínculo: selos conferem o Book antes e depois da emissão do C, e hashes ligam o executável às fontes verificadas. Nada é liberado antes disso, e esse vínculo também está em T1. [→] A cada chamada roda um worker cujas funções são escritas e provadas em Bend: o Gate autentica e inicia exatamente o programa admitido, o interpretador executa cada ação e o finalizador decide entre Commit e Keep. As funções são provadas; a execução nativa delas depende de T2. [→] O host Rust só executa essa decisão: publica ou preserva o estado. Essa parte física é T3. A próxima chamada parte do estado publicado.`,
  sources:[sources.proofs,sources.evidence,sources.gpu]
 },
 {
@@ -564,6 +550,20 @@ const slides=[
  bottom:'Premissas: configuração e estado inicial válidos. Não provados: durabilidade após falhas, recuperação geral e isolamento concorrente.',
  notes:`Este é o alcance das garantias. No centro, o núcleo provado em Bend: admissão do programa exato, leis em cada passo real, finalização com estado e resposta corretos e uma execução lógica finita. Em volta, o que é confiado. T1: os verificadores e o vínculo exato dos artefatos. T2: compilador e runtime. T3: o trabalho físico do host, como fornecer o estado atual e publicar a decisão. Configuração e estado inicial válidos são premissas. Durabilidade após falhas, recuperação geral e concorrência ficam fora desses teoremas.`,
  sources:[sources.proofs]
+},
+{
+ id:'llms',title:'Onde os LLMs entram',seconds:60,
+ html:`<p class="kicker">Autoria assistida por IA</p><h2>Onde os LLMs entram</h2><div class="llm-layout"><section>${llmFigure()}<ul class="llms-points"><li class="anim-fade-up" ${delay(.2)}>${icon('warning',{size:40,cls:'tone-coral'})}<span>Código gerado pode parecer correto e estar errado.</span></li><li class="fragment" data-step="1">${icon('shield-check',{size:40,cls:'tone-green'})}<span>Confia-se nas leis e no verificador, não no modelo.</span></li><li class="fragment" data-step="2">${icon('refresh',{size:40,cls:'tone-coral'})}<span>Prova rejeitada: o gerador corrige e tenta de novo.</span></li></ul></section><figure class="illustration"><img src="assets/program-proof-generator.webp" alt="Ilustração conceitual: gerador produz programa e certificado em folhas separadas diante de um portal de verificação independente."/></figure></div>`,
+ bottom:`Geração de provas por LLMs: Baldur (Isabelle/HOL), Misu et al. (Dafny), AutoVerus (Verus). O JayDB2 trata do lado que recebe as provas.`,
+ notes:`Como a garantia depende das leis e do verificador, e não de quem escreveu o programa, ela vale também para código gerado por IA. LLMs e agentes já escrevem código que lê e altera dados, e esse código pode parecer correto e estar errado. Revisar à mão cada programa gerado não acompanha esse volume. No JayDB2, o usuário expressa uma intenção, e o LLM, com bibliotecas de provas, produz programa e prova. [→] O verificador do banco confere a prova contra as leis instaladas. A resposta é sim ou não e não depende da explicação do modelo: confia-se nas leis e no verificador, que está em T1, não no gerador. [→] Se a prova não passa, o gerador recebe a rejeição, corrige e tenta de novo; nada executa nesse meio-tempo. Trabalhos como Baldur, o de Misu e colegas e o AutoVerus estudam a geração das provas; o JayDB2 trata do lado que as recebe. O uso de IA neste trabalho está declarado no artigo e no apêndice.`,
+ sources:[sources.ai,sources.baldur,sources.misu,sources.autoverus]
+},
+{
+ id:'metodo',title:'Como o trabalho foi avaliado',seconds:40,
+ html:`<p class="kicker">Problema de pesquisa e método</p><h2>Como o trabalho foi avaliado</h2><div class="metodo-grid"><section class="metodo-card">${metodoPictogram(1)}<p class="metodo-n">RQ1</p><h3>Ligar a prova ao programa que executa</h3><p>Especificação e teoremas sobre as funções executáveis.</p></section><section class="metodo-card fragment" data-step="1">${metodoPictogram(2)}<p class="metodo-n">RQ2</p><h3>Combinar acesso e consistência</h3><p>Aplicações certificadas e variantes inválidas direcionadas.</p></section><section class="metodo-card fragment" data-step="2">${metodoPictogram(3)}<p class="metodo-n">RQ3</p><h3>Medir custo, reuso e CUDA</h3><p>Experimentos nativos com resultados e estados conferidos.</p></section></div>`,
+ bottom:'Objetivo geral: implementar e avaliar o serviço, com ligação explícita entre certificado, execução e publicação.',
+ notes:`Passo agora à avaliação, organizada em três perguntas de pesquisa. A primeira: como ligar o certificado aceito ao programa que de fato executa. A resposta é uma especificação e teoremas sobre as próprias funções executáveis do banco. [→] A segunda: se as leis conseguem combinar permissão em cada acesso com consistência na publicação. Para isso construí aplicações certificadas e variantes inválidas, cada uma feita para quebrar uma obrigação específica. [→] A terceira mede o custo do protótipo, o efeito da preparação, que permite reutilizar uma prova, e a execução opcional em CUDA. Os números vêm dos experimentos retidos no repositório.`,
+ sources:[sources.evidence,sources.proofs]
 },
 {
  id:'aplicacoes',title:'A mesma interface em quatro aplicações',seconds:50,
