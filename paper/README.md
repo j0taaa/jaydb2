@@ -1,7 +1,7 @@
 # TCC article and defense presentation
 
 The main article is the English SBC manuscript in `main.tex`. The Portuguese
-defense is now an editable **16:9 HTML slide deck**, with 24 main slides and nine
+defense is now an editable **16:9 HTML slide deck**, with 23 main slides and ten
 slides for questions. The current article has **16 pages including 40 references**.
 Both explain JayDB2 through concrete operations before introducing the formal
 machinery. The article reports AI assistance only in its AI-use declaration, not as a
@@ -72,7 +72,7 @@ Deliverables are ignored build products:
 
 - `.build/tcc/output/jaydb2-tcc.pdf`
 - `.build/tcc/output/jaydb2-defense.html` (self-contained, works offline)
-- `.build/tcc/output/jaydb2-defense.pdf` (includes all nine question slides)
+- `.build/tcc/output/jaydb2-defense.pdf` (includes all ten question slides)
 - `.build/tcc/output/speaker-notes.html`
 - `.build/tcc/output/defense-slides.json` (slide titles, IDs, timing and appendix status)
 
