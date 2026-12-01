@@ -419,11 +419,11 @@ function processFigure(){
   const t=(x,y,s,o={})=>`<text x="${x}" y="${y}"${o.mono?' xml:space="preserve" style="white-space:pre"':''} font-size="${o.size||22}" ${o.mono?M:F} fill="${o.fill||'#102f3b'}"${o.weight?` font-weight="${o.weight}"`:''}${o.anchor?` text-anchor="${o.anchor}"`:''}>${s}</text>`;
   const line=(d,x,y,s,o={})=>`<g class="anim-fade" style="--d:${d}s;--dur:.35s">${t(x,y,s,{mono:true,size:19,fill:o.fill||'#dce9df'})}</g>`;
   const kw=w=>`<tspan fill="#b4e6c8">${w}</tspan>`, cm=w=>`<tspan fill="#8fa9a4">${w}</tspan>`, bad=w=>`<tspan fill="#f2a48c">${w}</tspan>`;
-  const packet=(x,y,dx,d,dur,col)=>`<g class="pr-packet" style="--d:${d}s;--dur:${dur}s;--dx:${dx}px"><rect x="${x}" y="${y-19}" width="58" height="38" rx="7" fill="${col}"/>${iconAt('file',x+8,y-15,30,'tone-paper')}${iconAt(col==='#087869'?'proof':'x',x+30,y-12,24,'tone-paper')}</g>`;
+  const packet=(x,y,dx,d,dur,col,mark=col==='#087869'?'proof':'x')=>`<g class="pr-packet" style="--d:${d}s;--dur:${dur}s;--dx:${dx}px"><rect x="${x}" y="${y-19}" width="58" height="38" rx="7" fill="${col}"/>${iconAt('file',x+8,y-15,30,'tone-paper')}${iconAt(mark,x+30,y-12,24,'tone-paper')}</g>`;
   // Captions: blink (shown a→b), hold (stays until the next step is revealed; deck.css hides it) or final.
   const cap=(a,b,s,mode='')=>{const txt=t(706,600,s,{size:27,anchor:'middle',weight:600,fill:mode==='final'?'#087869':'#102f3b'});
     return mode==='final'?`<g class="anim-fade" style="--d:${a}s;--dur:.5s">${txt}</g>`:mode?`<g class="pr-hold ${mode}"><g class="anim-fade" style="--d:${a}s;--dur:.35s">${txt}</g></g>`:`<g class="pr-caption" style="--d:${a}s;--dur:${b-a}s">${txt}</g>`;};
-  return `<svg class="process-figure" viewBox="0 0 1412 620" role="img" aria-label="Animação do processo em três etapas: o cliente escreve programa e prova, e os dois verificadores aceitam; o código é compilado, executa e publica com Commit; uma versão que lê a nota de Bob é recusada pelos verificadores e o estado fica intacto.">`+
+  return `<svg class="process-figure" viewBox="0 0 1412 620" role="img" aria-label="Animação do processo em três etapas: o administrador instala as leis no banco; o cliente escreve programa e prova, e os dois verificadores conferem a prova contra as leis e aceitam; o código é compilado, executa e publica com Commit; uma versão que lê a nota de Bob é recusada pelos verificadores e o estado fica intacto.">`+
   // static frame: lane A, checkers, compile box, database
   `<rect x="0" y="0" width="440" height="250" rx="10" fill="#173a45"/>`+t(20,32,'programa + prova',{size:19,fill:'#b3c8c6',weight:600})+t(420,32,'ilustração',{size:16,fill:'#8fa9a4',anchor:'end'})+
   `<rect x="540" y="0" width="230" height="500" rx="12" fill="#d8edda" stroke="#087869" stroke-width="3"/>`+
@@ -433,20 +433,25 @@ function processFigure(){
   `<rect x="845" y="55" width="210" height="140" rx="12" fill="#f4f1e8" stroke="#a3b3a8" stroke-width="2"/>${iconAt('gear',868,72,40,'tone-green')}${t(918,100,'Compila',{size:23,weight:600})}${t(868,140,'C nativo · GPU',{size:20,fill:'#637574'})}`+
   `<rect x="1130" y="0" width="282" height="500" rx="12" fill="#f4f1e8" stroke="#a3b3a8" stroke-width="2"/>${iconAt('database',1150,16,40,'tone-green')}${t(1200,46,'Banco',{size:23,weight:600})}`+
   [['alice/n1','#087869'],['alice/n2','#087869'],['bob/n1','#dc6e52']].map(([k,c],i)=>`<rect x="1150" y="${70+i*44}" width="242" height="36" rx="6" fill="#fbf9f1" stroke="#d4d8cb"/><circle cx="1170" cy="${88+i*44}" r="7" fill="${c}"/>${t(1186,95+i*44,k,{mono:true,size:19})}`).join('')+
-  // stage 0 (on entry): write program and proof, send, both checkers accept
-  line(1.0,20,66,`${kw('def')} ler_nota(ctx, id):`)+line(1.6,20,92,`  ${kw('if')} mine(ctx, id):`)+line(2.2,20,118,`    ${kw('return')} read("notes", id)`)+
-  line(3.4,20,150,cm('# certificado'))+line(4.1,20,176,`${kw('def')} prova(ctx, id, s):`)+line(4.9,20,202,`  ${cm('# só lê no ramo mine(ctx, id)')}`)+line(5.7,20,228,`  ReadScope(ctx.id, id) ${kw('✓')}`)+
-  `<path class="anim-draw" style="--d:7.6s" d="M444 125H536" stroke="#087869" stroke-width="3" fill="none"/>`+packet(440,125,96,7.6,1.8,'#087869')+
-  `<g class="anim-pop" style="--d:10.2s">${iconAt('check',708,78,30,'tone-green')}</g><g class="anim-pop" style="--d:11.2s">${iconAt('check',708,132,30,'tone-green')}</g>`+
-  `<g class="anim-fade" style="--d:11.8s">${t(655,212,'aceito',{size:24,weight:600,fill:'#087869',anchor:'middle'})}</g>`+
-  cap(.3,7.5,'1 · O cliente escreve o programa e a prova')+cap(7.5,9.9,'2 · Envia os dois ao banco')+cap(9.9,0,'3 · Dois verificadores conferem a prova','pr-hold-0')+
+  // stage 0 (on entry): the administrator installs the laws in the bank, then the client writes, sends, and both checkers accept
+  `<g class="anim-fade" style="--d:.3s;--dur:.5s"><rect x="850" y="284" width="210" height="68" rx="10" fill="#f7ecd2" stroke="#b9852f" stroke-width="2"/>${iconAt('admin',862,300,36,'tone-gold')}${t(906,314,'Administrador',{size:20,weight:600})}${t(906,338,'define as leis',{size:17,fill:'#637574'})}</g>`+
+  `<path class="anim-draw" style="--d:1s" d="M1064 318H1146" stroke="#b9852f" stroke-width="3" fill="none"/>`+packet(1064,318,82,1,1.4,'#b9852f','admin')+
+  `<g class="anim-pop" style="--d:2.5s"><rect x="1150" y="288" width="242" height="60" rx="8" fill="#f7ecd2" stroke="#b9852f" stroke-width="2"/>${t(1166,313,'Lei de acesso',{size:18,weight:600,fill:'#7a5a1e'})}${t(1166,337,'cada um lê só as suas notas',{size:16,fill:'#102f3b'})}</g>`+
+  `<path class="anim-draw" style="--d:12.9s" d="M1150 304H1140V244H774" stroke="#b9852f" stroke-width="3" fill="none"/><g class="anim-fade" style="--d:12.9s;--dur:.4s"><rect x="1147" y="285" width="248" height="66" rx="10" fill="none" stroke="#b9852f" stroke-width="4"/></g>`+
+  cap(.3,3.3,'1 · O administrador instala as leis no banco')+
+  line(4,20,66,`${kw('def')} ler_nota(ctx, id):`)+line(4.6,20,92,`  ${kw('if')} mine(ctx, id):`)+line(5.2,20,118,`    ${kw('return')} read("notes", id)`)+
+  line(6.4,20,150,cm('# certificado'))+line(7.1,20,176,`${kw('def')} prova(ctx, id, s):`)+line(7.9,20,202,`  ${cm('# só lê no ramo mine(ctx, id)')}`)+line(8.7,20,228,`  ReadScope(ctx.id, id) ${kw('✓')}`)+
+  `<path class="anim-draw" style="--d:10.6s" d="M444 125H536" stroke="#087869" stroke-width="3" fill="none"/>`+packet(440,125,96,10.6,1.8,'#087869')+
+  `<g class="anim-pop" style="--d:13.2s">${iconAt('check',708,78,30,'tone-green')}</g><g class="anim-pop" style="--d:14.2s">${iconAt('check',708,132,30,'tone-green')}</g>`+
+  `<g class="anim-fade" style="--d:14.8s">${t(655,212,'aceito',{size:24,weight:600,fill:'#087869',anchor:'middle'})}</g>`+
+  cap(3.3,10.5,'2 · O cliente escreve o programa e a prova de que segue as leis')+cap(10.5,12.9,'3 · Envia os dois ao banco')+cap(12.9,0,'4 · Os verificadores conferem a prova contra as leis','pr-hold-0')+
   // stage 1 (→): compile, execute, Commit
   step(1,`<path class="anim-draw" style="--d:.2s" d="M774 125H841" stroke="#087869" stroke-width="3" fill="none"/>`+packet(772,125,70,.2,1.4,'#087869')+
    `<g class="anim-fade" style="--d:2.6s">${t(868,175,'executável selado',{size:18,fill:'#087869'})}</g>`+
    `<path class="anim-draw" style="--d:3.2s" d="M1059 125H1126" stroke="#087869" stroke-width="3" fill="none"/>`+packet(1058,125,70,3.2,1.4,'#087869')+
    `<g class="anim-fade" style="--d:4.6s"><rect x="1150" y="70" width="242" height="36" rx="6" fill="none" stroke="#087869" stroke-width="3"/></g>`+
    `<g class="anim-pop" style="--d:5.2s"><rect x="1150" y="212" width="242" height="48" rx="24" fill="#087869"/>${t(1271,244,'Commit · publica',{size:21,weight:600,fill:'#f4f1e8',anchor:'middle'})}</g>`+
-   cap(.3,3.8,'4 · Compila; só executa após os dois aceitarem')+cap(3.8,0,'5 · Executa e publica o resultado','pr-hold-1'))+
+   cap(.3,3.8,'5 · Compila; só executa após os dois aceitarem')+cap(3.8,0,'6 · Executa e publica o resultado','pr-hold-1'))+
   // stage 2 (→): an invalid version is refused before running
   step(2,`<g class="anim-fade-up"><rect x="0" y="300" width="440" height="200" rx="10" fill="#173a45" stroke="#dc6e52" stroke-width="2"/>${t(20,332,'versão inválida',{size:19,fill:'#f2a48c',weight:600})}</g>`+
    line(.6,20,372,`${kw('def')} ler_nota(ctx, id):`)+line(1.3,20,400,`  ${kw('return')} read("notes", ${bad('"bob/n1"')})`)+
@@ -456,7 +461,7 @@ function processFigure(){
    `<g class="anim-fade" style="--d:5.9s">${t(655,462,'recusado',{size:24,weight:600,fill:'#a14732',anchor:'middle'})}${t(655,488,'antes de executar',{size:18,fill:'#a14732',anchor:'middle'})}</g>`+
    `<path class="anim-fade" style="--d:6.8s" d="M774 400H1126" stroke="#a3b3a8" stroke-width="3" stroke-dasharray="8 8" fill="none"/>`+
    `<g class="anim-pop" style="--d:7.2s"><rect x="1150" y="376" width="242" height="48" rx="24" fill="#e2e6dc" stroke="#637574"/>${t(1271,408,'Keep · estado intacto',{size:20,weight:600,anchor:'middle'})}</g>`+
-   cap(0,6.8,'6 · Uma versão tenta ler a nota de Bob…')+cap(6.8,10.8,'7 · …e é recusada antes de executar; o estado fica intacto')+
+   cap(0,6.8,'7 · Uma versão tenta ler a nota de Bob…')+cap(6.8,10.8,'8 · …e é recusada antes de executar; o estado fica intacto')+
    cap(10.8,0,'Só executa o que tem prova aceita, não importa quem escreveu','final'))+
   `</svg>`;
 }
@@ -483,10 +488,10 @@ const slides=[
  sources:[sources.artifact,sources.laws,sources.necula]
 },
 {
- id:'processo',title:'O processo completo',seconds:50,staged:true,
+ id:'processo',title:'O processo completo',seconds:55,staged:true,
  html:`<p class="kicker">Visão geral</p><h2>O processo completo</h2>${processFigure()}`,
  bottom:'Animação ilustrativa; o código é simplificado. Os passos seguem o serviço real.',
- notes:`Antes dos detalhes, o processo inteiro, numa animação com código simplificado. O cliente escreve o programa e, junto, o certificado: a prova de que ele só lê a nota no ramo em que a chave é de quem chama. Envia os dois ao banco, onde dois verificadores, Bend e BendTT, conferem a prova. [→] O código é compilado e só executa depois que os dois aceitam; então publica o resultado com Commit. [→] Agora uma versão que tenta ler a nota de Bob: a prova não fecha, os verificadores recusam, e o programa nem começa; o estado fica intacto. O banco só executa o que tem prova aceita, não importa quem escreveu: uma pessoa, um modelo de linguagem, o chamado LLM, ou um atacante.`,
+ notes:`Antes dos detalhes, o processo inteiro, numa animação com código simplificado. Primeiro, o administrador instala no banco as leis da aplicação; aqui, cada usuário só lê as próprias notas. Só depois os clientes enviam programas. O cliente escreve o programa e, junto, o certificado: a prova de que ele só lê a nota no ramo em que a chave é de quem chama. Envia os dois ao banco, onde dois verificadores, Bend e BendTT, conferem a prova contra essas leis. [→] O código é compilado e só executa depois que os dois aceitam; então publica o resultado com Commit. [→] Agora uma versão que tenta ler a nota de Bob: a prova não fecha, os verificadores recusam, e o programa nem começa; o estado fica intacto. O banco só executa o que tem prova aceita, não importa quem escreveu: uma pessoa, um modelo de linguagem, o chamado LLM, ou um atacante.`,
  sources:[sources.laws,sources.artifact]
 },
 {
@@ -532,7 +537,7 @@ const slides=[
  sources:[sources.evidence,sources.proofs]
 },
 {
- id:'bend',title:'O que é Bend 2',seconds:75,
+ id:'bend',title:'O que é Bend 2',seconds:70,
  html:`<p class="kicker">A linguagem</p><h2>O que é Bend 2</h2><div class="bend-origin anim-fade" ${delay(.1)}>${bendFlag()}<div><strong>Criada pelo brasileiro Victor Taelin</strong><span>Higher Order Company</span></div></div>${bendTimeline()}<div class="bend-main"><figure class="bend-code fragment" data-step="1"><div class="anim-fade-up"><pre aria-label="Trecho da lei de acesso da aplicação de notas em Bend">${bendCode()}</pre></div></figure><div class="bend-rows"><div class="fragment" data-step="1"><ul class="anim-fade-up" ${delay(.15)}>${bendRow('proof','Tipos dependentes','A lei é um tipo; a prova é uma função desse tipo.')}${bendRow('hourglass','Toda função termina','A recursão só desce em partes menores da entrada.')}</ul></div><div class="fragment" data-step="2"><ul class="anim-fade-up">${bendRow('shield-check','Dois verificadores','Bend e o núcleo BendTT, provado consistente em Lean.')}${bendRow('gpu','C nativo e GPU','Compila para C; <code>f!(x)</code> executa a chamada na GPU.')}</ul></div></div></div><p class="bend-band fragment" data-step="3"><span class="anim-fade-up">${icon('check',{size:34,cls:'tone-green'})}No JayDB2, a prova é checada sobre as mesmas funções que são compiladas e executadas.</span></p>`,
  bottom:'Fontes: repositório e guia do Bend 2.0.39 (github.com/bendlang/bend). Código: trecho simplificado da lei de acesso da aplicação de notas.',
  notes:`Como escrever regras que uma máquina confere? Leis, programas, provas e o núcleo verificado do JayDB2 são escritos em Bend 2, criada pelo pesquisador brasileiro Victor Taelin, da Higher Order Company. O Bend 1, de 2024, era conhecido pelo paralelismo automático em CPU e GPU; o Bend 2, lançado em setembro de 2026, é uma linguagem nova, com provas. Uso a versão 2.0.39. [→] Bend tem tipos dependentes: a lei é um tipo, e a prova é uma função desse tipo. No exemplo, a lei de acesso das notas: um usuário comum só lê chaves que começam com o próprio nome, e o administrador lê todas; o certificado prova que toda leitura do programa a cumpre. Toda função precisa terminar; senão, uma função infinita provaria qualquer coisa. [→] Dois verificadores conferem as provas: o do Bend e o núcleo BendTT, provado consistente em Lean, outro sistema de provas; ou seja, não prova contradições. O mesmo código compila para C nativo, e uma chamada marcada com exclamação pode rodar na GPU. [→] Assim, a prova vale para as funções que de fato executam. Compilador e runtime, de uma linguagem nova, não são provados: ficam na base de confiança.`,

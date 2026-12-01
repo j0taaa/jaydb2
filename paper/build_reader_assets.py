@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export the current article, interactive defense, PDFs, and faithful page renders."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -47,6 +48,19 @@ def text_layers(pdf):
         layers.append(lines)
     return layers
 
+def versioned(dest, relative):
+    """URL of an exported file with its content hash, so a cached copy of an older export is never shown."""
+    digest = hashlib.sha256((dest / relative).read_bytes()).hexdigest()[:12]
+    return f'{relative}?v={digest}'
+
+
+def source_version():
+    """Commit and date of the sources the documents were built from."""
+    git = lambda *a: subprocess.run(['git', '-C', str(ROOT), *a], capture_output=True, text=True, check=True).stdout.strip()
+    return {'commit': git('rev-parse', '--short', 'HEAD'), 'date': git('log', '-1', '--format=%cs'),
+            'clean': not git('status', '--porcelain', '--', 'paper')}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, default=ROOT / '.build/tcc/reader-assets')
@@ -72,7 +86,7 @@ def main():
                 image.save(page_dir / f'{number:02}.webp', 'WEBP', quality=92, method=6)
                 text = run_poppler(['pdftotext', '-f', str(number), '-l', str(number),
                                     str(pdf), '-']).replace('\f', '').strip()
-                page = {'image': f'assets/{kind}/{number:02}.webp', 'text': text,
+                page = {'image': versioned(dest, f'assets/{kind}/{number:02}.webp'), 'text': text,
                         'width': image.width, 'height': image.height,
                         'lines': layers[number - 1]}
                 if kind == 'slides':
@@ -82,18 +96,19 @@ def main():
         for old in page_dir.glob('*.webp'):
             if old.name not in expected:
                 old.unlink()
-        documents[kind] = {'pdf': 'assets/' + pdf.name, 'pages': pages}
+        documents[kind] = {'pdf': versioned(dest, 'assets/' + pdf.name), 'pages': pages}
     if len(documents['slides']['pages']) != len(metadata):
         raise ValueError('Slide PDF and HTML metadata do not match.')
     documents['article']['title'] = 'JayDB2: Checking What Database Programs Are Allowed to Do'
-    documents['slides'].update({'presentation': 'presentation.html', 'mainCount': main_slides,
-                                'appendixCount': len(metadata) - main_slides})
-    for source, target in [('jaydb2-defense.html', 'presentation.html'), ('speaker-notes.html', 'speaker-notes.html')]:
-        html = (BUILT / source).read_text()
-        if source == 'speaker-notes.html':
-            html = html.replace('href="jaydb2-defense.html"', 'href="presentation.html"')
-            html = html.replace('href="jaydb2-tcc.pdf"', 'href="assets/jaydb2-tcc.pdf"')
-        (dest / target).write_text(html)
+    (dest / 'presentation.html').write_text((BUILT / 'jaydb2-defense.html').read_text())
+    notes = (BUILT / 'speaker-notes.html').read_text()
+    notes = notes.replace('href="jaydb2-defense.html"', 'href="' + versioned(dest, 'presentation.html') + '"')
+    notes = notes.replace('href="jaydb2-tcc.pdf"', 'href="' + documents['article']['pdf'] + '"')
+    (dest / 'speaker-notes.html').write_text(notes)
+    documents['slides'].update({'presentation': versioned(dest, 'presentation.html'),
+                                'speakerNotes': versioned(dest, 'speaker-notes.html'),
+                                'mainCount': main_slides, 'appendixCount': len(metadata) - main_slides})
+    documents['version'] = source_version()
     (assets / 'documents.json').write_text(json.dumps(documents, ensure_ascii=False))
     print(f'Exported {len(documents["article"]["pages"])} article pages, '
           f'{len(metadata)} slides, HTML, and PDFs to {dest}')
