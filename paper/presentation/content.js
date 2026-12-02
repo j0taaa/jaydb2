@@ -206,6 +206,24 @@ function simulationTable(){
   return `<table class="data-table compute-table"><thead><tr><th>Caminhos × passos</th><th>CPU-1</th><th>CPU-16</th><th>CUDA</th><th>PostgreSQL</th><th>SQLite</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${pt(r.paths,0)} × ${pt(r.steps,0)}</td>${r.cells.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 // Cancellation limit used by E6, read from the retained data (seconds).
+// The walk formula of applications/simulation/Client.bend, for Alice's parameters in
+// tests/service/test_simulation.py. Eight paths of 32 steps; every point is computed.
+function simulationWalks(){
+  const seed=123456789,drift=0,vol=250,depth=3,steps=32,start=1000000;
+  return Array.from({length:1<<depth},(_,i)=>{
+    let rng=(seed+Math.imul(i,747796405))>>>0,value=start;const path=[value];
+    for(let n=0;n<steps;n++){rng=(Math.imul(rng,1664525)+1013904223)>>>0;value=(value+drift+(rng>>>16)%(2*vol+1)-vol)>>>0;path.push(value);}
+    return path;});
+}
+function simulationWalkFigure(){
+  const walks=simulationWalks(),start=1000000,steps=walks[0].length-1;
+  const left=20,right=610,top=14,bottom=390,lo=Math.min(...walks.flat()),hi=Math.max(...walks.flat());
+  const x=n=>left+n*(right-left)/steps,y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+  const ends=walks.map(w=>w[steps]),above=ends.filter(v=>v>start).length;
+  const lines=walks.map(w=>{const up=w[steps]>start,color=up?'#087869':'#8a9994';
+    return `<polyline points="${w.map((v,n)=>x(n).toFixed(1)+','+y(v).toFixed(1)).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${right}" cy="${y(w[steps]).toFixed(1)}" r="7" fill="${color}"/>`;}).join('');
+  return `<svg class="walk-figure" viewBox="0 0 720 500" role="img" aria-label="Oito caminhadas aleatórias de 32 passos, todas a partir de 1.000.000; ${above} terminam acima do valor inicial."><line x1="${left}" y1="${y(start)}" x2="${right}" y2="${y(start)}" stroke="#b9852f" stroke-width="2" stroke-dasharray="8 6"/><text x="${right+18}" y="${y(start)+7}" font-size="20" fill="#8a5f16">1.000.000</text>${lines}<text x="${left}" y="430" font-size="20" fill="#637574">passo 0</text><text x="${right}" y="430" font-size="20" fill="#637574" text-anchor="end">passo ${steps}</text><text x="${left}" y="478" font-size="23" fill="#102f3b">Soma ${pt(ends.reduce((a,b)=>(a+b)>>>0,0),0)} · máximo ${pt(Math.max(...ends),0)} · ${above} acima · ${walks.length} caminhos</text></svg>`;
+}
 const simulationLimitS=()=>Math.max(...window.JAYDB2_SIMULATION.flatMap(r=>r.cells.filter(c=>c.status==='timeout').map(c=>c.timeout_s)));
 function simulationChart(){
   const rows=window.JAYDB2_SIMULATION;
@@ -666,6 +684,13 @@ const slides=[
  bottom:'A aplicação define o protocolo. O cliente não repete escritas silenciosamente.',
  notes:'A perda de resposta pode ocorrer depois de o banco publicar a transação. Repetir uma emissão comum poderia duplicar um efeito. A aplicação de vouchers liga o ID do pedido à entrada exata e ao resultado retido. Um pedido idêntico, ainda autorizado, retorna esse resultado sem repetir a emissão. Uma entrada diferente com o mesmo ID é recusada. O protocolo inclui retirada explícita, que remove o voucher e o recibo e termina a proteção daquele ID. Os testes matam o serviço após publicação durável e verificam o comportamento na reabertura. Isso é evidência de cenário e não uma prova completa de falhas de armazenamento.',
  sources:[sources.voucher]
+},
+{
+ id:'b-calculo',title:'O que a simulação calcula?',backup:true,seconds:0,
+ html:`<p class="kicker">Perguntas · aplicação de simulação</p><h2>O que a simulação calcula?</h2><div class="split walk-split"><ol class="walk-steps"><li><strong>Lê três parâmetros do usuário</strong>Semente, tendência e volatilidade, na linha dele.</li><li><strong>Roda N caminhos independentes</strong>Cada um começa em 1.000.000 e, a cada passo, soma a tendência e uma variação pseudoaleatória.</li><li><strong>Junta os resultados</strong>Soma, máximo, quantos terminaram acima do valor inicial e número de caminhos.</li><li><strong>Grava o resumo</strong>Só na linha do próprio usuário.</li></ol><figure>${simulationWalkFigure()}<figcaption>Exemplo com a fórmula do programa, em escala pequena.</figcaption></figure></div>`,
+ bottom:'Os passos 2 e 3 são o trecho marcado com !, que pode ir para a GPU. Carga reproduzível, não um modelo financeiro calibrado.',
+ notes:`A simulação é uma aplicação, e a GPU em que ela roda é real. O programa lê do banco três parâmetros do usuário: semente, tendência e volatilidade. Depois roda muitos caminhos independentes: cada um começa em um milhão e, a cada passo, soma a tendência e uma variação pseudoaleatória. No fim, junta tudo em quatro números: a soma, o máximo, quantos terminaram acima do valor inicial e o número de caminhos. E grava esse resumo na linha do próprio usuário. O gráfico mostra oito caminhos de trinta e dois passos; na maior carga medida são ${pt(value('SimulationLargestPaths'),0)} caminhos de ${pt(value('SimulationLargestSteps'),0)} passos, cerca de um bilhão de passos. Os caminhos não dependem uns dos outros, por isso o cálculo se divide bem entre os núcleos da CPU ou na GPU. Os números são inteiros de 32 bits, e a soma é módulo dois elevado a trinta e dois. A prova cobre o acesso aos dados e a terminação; o resultado numérico é testado contra Python e NumPy, não provado.`,
+ sources:[sources.simulation,source('Programa da simulação','applications/simulation/Client.bend')]
 },
 {
  id:'b-simulacao',title:'E6: tabela completa e método',backup:true,seconds:0,

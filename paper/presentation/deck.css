@@ -402,3 +402,9 @@
 .qa-list section{border-top:3px solid var(--deck-green);padding-top:18px}
 .qa-list h3{font-size:31px;margin-bottom:10px}
 .qa-list p{font-size:26px;line-height:1.42}
+.walk-split{grid-template-columns:1fr 1fr;gap:64px;margin-top:36px;align-items:start}
+.walk-steps{list-style:none;counter-reset:walk;margin:0;padding:0;display:grid;gap:24px}
+.walk-steps li{counter-increment:walk;position:relative;padding-left:62px;font-size:25px;line-height:1.38}
+.walk-steps li::before{content:counter(walk);position:absolute;left:0;top:2px;width:42px;height:42px;border-radius:50%;background:var(--deck-green);color:var(--deck-paper);font-size:23px;font-weight:600;display:grid;place-items:center}
+.walk-steps strong{display:block;font-size:29px;font-weight:600}
+.walk-split figure{margin:0}.walk-figure{display:block;width:100%;height:auto}.walk-split figcaption{font-size:20px;color:var(--deck-muted);margin-top:6px}
