@@ -24,6 +24,10 @@
 \makeatletter\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.2ex \@plus .4ex \@minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}\makeatother
 % Let long corporate-author citation labels break across lines.
 \makeatletter\let\@cite@ofmt\@firstofone\makeatother
+% Straight quotes in the code listing, so that it can be copied.
+\makeatletter
+\begingroup\lccode`\~=`\'\lowercase{\endgroup\g@addto@macro\@noligs{\catcode`\'\active\def~{\textquotesingle}}}
+\makeatother
 \tikzset{box/.style={draw=ink,rounded corners=2pt,align=center,font=\small,minimum height=12mm,text width=32mm},flow/.style={-{Stealth[length=2mm]},thick,draw=ink}}
 \title{JayDB2: Proof-Carrying Programs for Database Access}
 \author{Gabriel Jota Lizardo\inst{1}, Gabriel Barbosa da Fonseca\inst{1} (advisor)}
@@ -50,7 +54,7 @@ compute-heavy simulation, also runnable on a GPU, beats both at large sizes.
 \selectlanguage{brazilian}
 A segurança de dados costuma ser uma corrida: regras são impostas por
 código, atacantes procuram falhas nele, e a IA acelera os dois lados. Este
-trabalho a substitui por prova. O JayDB2, um banco de dados
+trabalho substitui a corrida por prova. O JayDB2, um banco de dados
 experimental, só executa um programa após dois verificadores aceitarem uma
 prova formal, em Bend~2, de que obedece às regras de acesso
 e consistência. Teoremas verificados ligam a prova
@@ -162,13 +166,13 @@ statements run \cite{postgres}.
 These are forms of runtime monitoring: a reference monitor observes each action
 and blocks it, filters the rows it can reach or aborts the transaction when a
 policy would be violated \cite{schneider2000}. A monitor therefore acts on each
-execution as it happens. This includes forced RLS and constraints declared
-\code{DEFERRABLE INITIALLY DEFERRED}, which are checked at commit. PostgreSQL can
+execution as it happens. This includes forced RLS, applied during statements, and
+\code{DEFERRABLE INITIALLY DEFERRED} constraints, checked by default at commit. PostgreSQL can
 thus enforce many of the rules used in this work, during each execution. A
 certificate, in contrast, establishes before the program runs that none of its
 possible executions violates the rules, including a rule that lets a directory
 be temporarily stale inside a transaction but requires it to be exact at commit. If one
-possible execution would violate a rule, the program never runs. Transaction
+possible execution of the request would violate a rule, the request is rejected. Transaction
 atomicity, which makes either all or none of a transaction's changes visible
 \cite{haerder1983}, is the other ingredient JayDB2 relies on.
 
@@ -198,9 +202,9 @@ Python, while its semantics are closer to Haskell or Lean. Proofs are
 written as ordinary definitions. Recursion must be on smaller arguments, so
 checked definitions terminate. The
 compiler translates checked definitions into a single C file, which Clang
-compiles for the CPU and CUDA can compile for NVIDIA GPUs. A call written with
-\code{!} hands that call, and the parallel calls inside it, to the GPU; without
-a GPU it runs in parallel on the CPU. Other calls run on the CPU. Besides its main checker, Bend provides BendTT, a
+compiles; with CUDA enabled, the calls marked with \code{!} are also compiled for
+NVIDIA GPUs. Such a call, with everything it calls, runs on the GPU and the rest on the CPU; in CPU
+mode, everything runs on the CPU. Besides its main checker, Bend provides BendTT, a
 small second checker with a Lean proof that it is consistent, that is, that it
 cannot prove a contradiction \cite{bend}. Bend~2 was chosen
 because one language expresses the program, the rules and the proofs, the
@@ -215,9 +219,8 @@ verify that transactions preserve integrity constraints \cite{sheard1989}. These
 works verify the database or the transactions written by its developers;
 JayDB2 instead accepts transactions from clients and checks a proof supplied
 with each one. CompCert shows that preserving properties from proved source code
-to running machine code requires its own theorem \cite{leroy2009}; JayDB2 does
-not prove compilation correct and lists the compilers among its trusted
-assumptions.
+to running machine code requires its own theorem \cite{leroy2009}; JayDB2
+trusts its compilers, a choice discussed in Section~\ref{sec:discussion}.
 
 \textbf{Information flow.} UrFlow checks database-dependent security policies
 statically \cite{urflow2010}, and Hails, Jacqueline and LWeb enforce
@@ -251,8 +254,7 @@ responses. A \emph{client} sends a \emph{request} containing a credential,
 arguments, a Bend program and its certificate. The client writes the program and
 the certificate against the public configuration only; the certificate must hold
 for every valid database state, so the client never needs the private data.
-The laws are the administrator's responsibility: what they do not forbid, a
-program may do.
+
 
 Figure~\ref{fig:pipeline} shows how a request is processed. JayDB2 first
 authenticates the credential against the current \emph{published state}, the
@@ -279,8 +281,8 @@ finishes successfully and the result satisfies the limits, the host
 \node[above=1.5mm of admit,font=\footnotesize] {rejected $\Rightarrow$ never executed};
 \end{tikzpicture}
 \caption{Processing of one request. The client writes the certificate from
-the public schema, laws and limits, and it is checked before anything runs; the worker always starts from the current published state, and other
-clients never observe the private proposal.}\label{fig:pipeline}
+the public schema, laws and limits; it is checked before anything runs. The worker
+starts from the current published state; other clients never observe the proposal.}\label{fig:pipeline}
 \end{figure}
 
 As a running example, consider an availability application. Alice and Bob each
@@ -331,9 +333,9 @@ index agreement constrains stable states and successful finished executions.
 Figure~\ref{fig:example} shows a query and the corresponding Bend program, for a
 version of the example without the index. The program requests one action, a read
 from the caller's own table, and \code{respond} finishes with the value or refuses.
-In the certificate, the two \code{\{==\}} prove that the table is the caller's and
-that the column is permitted, and \code{respond\_safe} covers every possible result
-of the read. With \code{"bob"} in place of \code{id}, the first equality cannot be
+Its law allows only reads of the column \code{available} in the caller's table. In the
+certificate, the two \code{\{==\}} prove these two equalities by reflexivity, and
+\code{respond\_safe} covers every possible result of the read. With \code{"bob"} in place of \code{id}, the first equality cannot be
 proved and the program is rejected. The complete example is in the repository
 (\code{examples/single-read}).
 
@@ -351,7 +353,7 @@ Bend:  def respond(r: S.Return) -> S.Action:
 Proof: L.Both{C.Both{{==}, {==}}, r => respond_safe(r, D.Context{id, kind})}
 \end{verbatim}
 \caption{A query in SQL, its JayDB2 program and the central step of the
-certificate (imports and general lemmas omitted).}
+certificate (imports, general lemmas and the match on \code{ctx} omitted).}
 \label{fig:example}
 \end{figure}
 
@@ -380,8 +382,10 @@ branch the program can take, including missing data and refusals. The
 number $n$ is arbitrary and the checkers do not enumerate prefixes: one proof, by
 induction, covers all of them. Admission also
 requires a proof that the program finishes after a finite number of actions; this is a
-logical bound, not a wall-clock deadline. Since termination is undecidable in general, the client supplies this proof, and a
-program without one is rejected even if it would finish.
+logical bound, not a wall-clock deadline. Termination is undecidable in general, so Bend
+accepts only a class of recursive functions, and the client also proves that the whole
+execution ends; otherwise the program is rejected. In Figure~\ref{fig:example}, one
+read leads directly to the end.
 
 \subsection{Binding the certificate to the program that runs}
 Checking a certificate is only useful if the checked program is the one
@@ -403,9 +407,9 @@ interpret the program's actions and finalize the response.
 Finalization checks the structure of the proposal and the encoded size limits
 and computes the exact response bytes. It then emits a typed decision: Commit, with the complete next
 state and response, or Keep, with only the response. Both end the transaction, but
-Keep discards the proposal, for example after a refusal or an exceeded limit. The Rust host owns the
-published state, runs requests one at a time in arrival order, and enacts the
-decision atomically. With optional durable storage, a changed state is written
+Keep discards the proposal, for example after a refusal or an exceeded limit. The Rust host holds the
+published state in memory, runs requests one at a time in arrival order, and enacts
+the decision atomically. With optional durable storage, a changed state is written
 and synchronized to disk before the response is sent.
 
 \subsection{Prepared programs and the GPU backend}
@@ -639,7 +643,7 @@ median-based estimate of the break-even point is $\lceil R/(O-P)\rceil$ calls
 when $O>P$. With volatile storage it is \BreakEvenReadCalls{} calls for each of the read, the
 availability update and the voucher issue. This estimate ignores start-up costs and was not observed
 as a cumulative experiment. The durable voucher condition has a long upper
-quartile because its session medians differ widely; all samples were retained.
+quartile because its session medians differ widely.
 
 \paragraph{Comparison with SQL engines (E3).}
 E3 used \ComparisonSamples{} reads and updates per engine and population.
@@ -654,9 +658,8 @@ checking, so this overhead belongs to the prototype's execution path, which
 starts a fresh worker process for each call and handles the whole state; the
 experiment does not apportion it among these causes. SQLite updates were faster
 with \ComparisonLargeRows{} rows than with \ScalingSmallRows{} in all
-\SessionCount{} sessions. Since a SQLite read takes microseconds at both sizes, the
-difference probably comes from disk synchronization, not from the number of rows,
-but its cause was not isolated.
+\SessionCount{} sessions. The cause was not isolated, since
+E3 did not time disk synchronization separately.
 
 \begin{table}[tb]\centering\small
 \caption{E3: median point-operation latency (ms), \ComparisonSamples{} calls per
@@ -683,7 +686,7 @@ Volatile reads grow from \num{\ScalingSmallVolatileReadMedianMs} to
 \num{\ScalingMaximumPersistentUpdateMedianMs}~ms. Reading the first key costs
 almost the same as reading the last one. This suggests that handling the whole state dominates the growth, although the
 experiment does not separate the costs. The limit of \StateLimitBytes{} encoded bytes admits at most
-\StateMaximumRows{} such rows; larger requests return \code{limit} and preserve the state.
+\StateMaximumRows{} such rows; requests beyond it return \code{limit} and preserve the state.
 
 \begin{figure}[tb]\centering
 \begin{tikzpicture}
@@ -723,7 +726,9 @@ against \num{\SimulationMidPostgresMs}~ms for PostgreSQL, and SQLite exceeds the
 \SimulationTimeoutSeconds{}~s limit; at the largest size, CUDA finishes in
 \num{\SimulationLargeCudaMs}~ms while PostgreSQL exceeds the limit. The SQL
 versions use PL/pgSQL and recursive queries, so the result concerns
-compute-heavy work inside the database, not ordinary queries. Preparation is excluded from the table.
+compute-heavy work inside the database, not ordinary queries. One-time preparation, excluded from
+the table, took \num{\SimulationCpuOnePreparationMs}, \num{\SimulationCpuSixteenPreparationMs}
+and \num{\SimulationCudaPreparationMs}~ms for CPU-1, CPU-16 and CUDA.
 
 \begin{table}[tb]\centering\footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -743,24 +748,24 @@ certificates from the tools discussed in Section~\ref{sec:background}. The certi
 work were written with AI assistance (see the declaration at the end), but how
 reliably LLMs generate database certificates was not measured.
 
-\textbf{Trust in the checkers.} A flaw in a checker, whether a person or an AI wrote it, could
-let a false proof through, so the race does not vanish: what is left of it is
-confined to the trusted base T1--T3. That base is the same for every program, so
-effort spent on it protects all programs at once.
+\textbf{Trust in the checkers.} The proof replaces the race over client
+programs; what remains to be attacked is the trusted base T1--T3. A flaw in a checker,
+written by a person or an AI, could let a false proof through. This base is the
+same for every program, so effort spent on it protects all programs at once.
 The checkers come from the Bend project, not from this work, and BendTT has a Lean
 proof of consistency, but their implementations are trusted.
 
 \textbf{Trust in the compilers.} T2 is the most delicate assumption. Clang
 can treat undefined behavior differently at \code{-O0} and \code{-O2}, both used here, so
 undefined behavior in the emitted C could make the executable diverge from the
-proved definitions. CompCert \cite{leroy2009} would remove Clang from the trusted base, but the C emitted by Bend uses
-C11 atomics and threads, which CompCert's verified language does not cover, and the
-translation from Bend to C would still be trusted. The tests exercise both levels, but I
+proved definitions. CompCert \cite{leroy2009} could not simply replace Clang: the C
+emitted by Bend uses C11 atomics and POSIX threads, which its proof does not cover, and
+the translation from Bend to C would still be trusted. The tests exercise both levels, but I
 ran no undefined-behavior sanitizers.
 
 \textbf{Scope of the guarantees.} Certificates enforce the laws as the
-administrator wrote them: if the laws are incomplete, a program that exploits the
-gap is accepted. The security claim concerns modeled observations and
+administrator wrote them: if the laws are incomplete, a certified program can
+exploit the gap. The security claim concerns modeled observations and
 publication. It excludes physical timing channels and some
 inferences from responses. In the shared-notes application, all users share one
 state-size limit, so by choosing note sizes and observing \code{limit}
@@ -813,7 +818,7 @@ code with undefined-behavior sanitizers and at \code{-O2} and \code{-O3}, in cas
 aliasing, integer overflow and buffer overflow.
 
 \section*{Use of Artificial Intelligence}
-Five AI assistants were used in this work. Claude Opus 5.5 (Anthropic) helped
+Five AI assistants were used. Claude Opus 5.5 (Anthropic) helped
 with planning, technical reviews, code, proofs and writing the article. GPT-6.1
 Sol (OpenAI) helped with code, proofs, tests, benchmark scripts and
 measurements, the article and the slides. Kimi K3.1 Pro (Moonshot AI) helped
