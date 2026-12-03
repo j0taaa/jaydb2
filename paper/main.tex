@@ -50,14 +50,14 @@ compute-heavy simulation, also runnable on a GPU, beats both at large sizes.
 \selectlanguage{brazilian}
 A segurança de dados costuma ser uma corrida: regras são impostas por
 código, atacantes procuram falhas nele, e a IA acelera os dois lados. Este
-trabalho substitui a corrida por prova. O JayDB2, um banco
+trabalho a substitui por prova. O JayDB2, um banco de dados
 experimental, só executa um programa após dois verificadores aceitarem uma
-prova formal, escrita em Bend~2, de que obedece às regras
-de acesso e consistência. Teoremas verificados ligam a prova
+prova formal, em Bend~2, de que obedece às regras de acesso
+e consistência. Teoremas verificados ligam a prova
 ao código executado e ao estado publicado, sob uma base de confiança
-explícita. Quatro aplicações certificadas são aceitas; variantes inválidas, não. Reusar um programa verificado leva uma leitura de
+explícita. Quatro aplicações são aceitas; variantes inválidas, não. Reusar um programa verificado reduz uma leitura de
 \numbr{\OrdinaryReadMedianSeconds}~s a \numbr{\PreparedReadVolatileMedianMs}~ms;
-operações pontuais são mais lentas que no PostgreSQL e SQLite, mas uma
+operações pontuais são mais lentas do que no PostgreSQL e SQLite, mas uma
 simulação pesada, também em GPU, supera ambos em tamanhos grandes.
 \end{resumo}
 \selectlanguage{english}
@@ -79,7 +79,7 @@ This work explores a way out of the race. Instead of trusting code and searching
 it for flaws, the database requires every program to arrive with a
 machine-checked proof that it obeys the administrator's rules, and checks the
 proof before the program runs. A program that would break a rule is rejected
-whoever wrote it, so the guarantee does not depend on how much effort, human or
+regardless of who wrote it, so the guarantee does not depend on how much effort, human or
 artificial, an attacker spends looking for flaws: it depends on the rules and on
 a small set of trusted components. Following the idea of proof-carrying code
 \cite{necula1997}, the proof is called a \emph{certificate}.
@@ -104,7 +104,7 @@ still be trusted.
 
 \paragraph{Objectives.}
 The general objective is to design, implement and evaluate JayDB2, an
-experimental database that executes client programs only with certificates of
+experimental in-memory database that executes client programs only with certificates of
 administrator-defined access and consistency rules. The specific objectives are:
 (i) to define a model of database actions and of rules that apply during
 execution and when changes are published; (ii) to prove, over the executable
@@ -128,18 +128,20 @@ are proved for each program before it runs, instead of being enforced by code
 that must itself be free of flaws. Concretely, the work contributes a database
 design that binds certificates to the executed program and the published state; machine-checked theorems over the executable
 functions, with an explicit trusted base; four certified applications with
-targeted invalid variants; and a measured evaluation whose source code, proofs
-and raw data are public \cite{artifact}.
+targeted invalid variants; and a measured evaluation whose source code, proofs, raw data and analysis
+scripts are public \cite{artifact}.
 
 \paragraph{Main results.}
 Accepted programs satisfy the laws at every step and publish only valid states,
-assuming that the checkers, the compilers and the host are correct (RQ1). All
+assuming that the checkers, the compilers and the host are correct, which
+Section~\ref{sec:discussion} discusses (RQ1). All
 four applications are accepted, and every invalid variant is rejected at the
 obligation it violates (RQ2). Reusing a checked program reduces a read from
 \num{\OrdinaryReadMedianSeconds}~s to \num{\PreparedReadVolatileMedianMs}~ms;
-point operations remain slower than in PostgreSQL and SQLite, but on a
-compute-heavy simulation JayDB2 is faster than both at large sizes, and its GPU
-backend is the fastest at the largest workload (RQ3).
+single-row (point) operations remain slower than in PostgreSQL and SQLite, but on a
+compute-heavy simulation JayDB2 is faster than both when there are many paths and
+steps, and its GPU backend, which runs the computation and not the proof checking,
+is the fastest at the largest workload (RQ3).
 
 \paragraph{Organization.}
 Section~\ref{sec:background} presents the background and related work,
@@ -156,20 +158,23 @@ subject may perform on data, with integrity mechanisms, which preserve semantic
 correctness \cite{bertino2005}. In PostgreSQL, for example, privileges restrict
 access to whole objects, row-level security (RLS) policies select the rows a role
 may see or modify, and constraints and triggers check integrity conditions when
-statements run \cite{postgresprivileges,postgresrls,postgresconstraints,postgrestrigger}.
+statements run \cite{postgres}.
 These are forms of runtime monitoring: a reference monitor observes each action
 and blocks it, filters the rows it can reach or aborts the transaction when a
 policy would be violated \cite{schneider2000}. A monitor therefore acts on each
-execution as it happens. A certificate, in contrast, establishes before the program runs that
-none of its possible executions violates the rules, including a rule that lets a
-directory be temporarily stale inside a transaction but requires it to be exact
-at commit. Transaction
+execution as it happens. This includes forced RLS and constraints declared
+\code{DEFERRABLE INITIALLY DEFERRED}, which are checked at commit. PostgreSQL can
+thus enforce many of the rules used in this work, during each execution. A
+certificate, in contrast, establishes before the program runs that none of its
+possible executions violates the rules, including a rule that lets a directory
+be temporarily stale inside a transaction but requires it to be exact at commit. If one
+possible execution would violate a rule, the program never runs. Transaction
 atomicity, which makes either all or none of a transaction's changes visible
 \cite{haerder1983}, is the other ingredient JayDB2 relies on.
 
 \subsection{Proof-carrying code}
 Proof-carrying code (PCC) separates producing a program and its safety evidence
-from checking them \cite{necula1996,necula1997}. A code \emph{producer}
+from checking them \cite{necula1997}. A code \emph{producer}
 supplies a program together with a formal proof that it satisfies the
 \emph{consumer}'s safety policy; the consumer validates the proof with its own
 checker, which is much simpler than generating the proof. The consumer therefore
@@ -195,7 +200,7 @@ checked definitions terminate. The
 compiler translates checked definitions into a single C file, which Clang
 compiles for the CPU and CUDA can compile for NVIDIA GPUs. A call written with
 \code{!} hands that call, and the parallel calls inside it, to the GPU; without
-a GPU it runs in parallel on the CPU. Besides its main checker, Bend provides BendTT, a
+a GPU it runs in parallel on the CPU. Other calls run on the CPU. Besides its main checker, Bend provides BendTT, a
 small second checker with a Lean proof that it is consistent, that is, that it
 cannot prove a contradiction \cite{bend}. Bend~2 was chosen
 because one language expresses the program, the rules and the proofs, the
@@ -221,7 +226,7 @@ information-flow policies in web applications
 JayDB2 constrains what a program observes and publishes, which is weaker.
 
 \textbf{Checking untrusted code before it runs.} Proof-carrying
-authorization applies the PCC split to access control: a client attaches to
+authentication applies the PCC split to access control: a client attaches to
 each request a proof, in a higher-order logic, that it is authorized, and the
 server only checks that proof \cite{appel1999}. The Linux kernel statically
 verifies untrusted eBPF extensions before running them inside the kernel
@@ -233,10 +238,8 @@ update shared state on a blockchain, against formal specifications
 that a checker then validates: Baldur generates and repairs whole
 Isabelle/HOL proofs \cite{baldur2023}, Misu et al.\ synthesize Dafny methods
 accepted by the Dafny verifier \cite{misu2024}, and AutoVerus generates proofs
-of Rust code for Verus \cite{autoverus2025}. These works study how often
-generation succeeds. JayDB2 addresses the consumer side: a system that executes
-generated programs only when their proofs are accepted, so that a wrong proof is
-rejected rather than trusted.
+of Rust code for Verus \cite{autoverus2025}. These works study how often generation succeeds;
+JayDB2 addresses the consumer side, where a wrong proof is rejected rather than trusted.
 
 \section{The JayDB2 Design}
 \label{sec:design}
@@ -248,6 +251,8 @@ responses. A \emph{client} sends a \emph{request} containing a credential,
 arguments, a Bend program and its certificate. The client writes the program and
 the certificate against the public configuration only; the certificate must hold
 for every valid database state, so the client never needs the private data.
+The laws are the administrator's responsibility: what they do not forbid, a
+program may do.
 
 Figure~\ref{fig:pipeline} shows how a request is processed. JayDB2 first
 authenticates the credential against the current \emph{published state}, the
@@ -256,11 +261,9 @@ checks the certificate (\emph{admission}), and a fresh worker authenticates the
 caller again and runs the program on a private copy of the state, called the
 \emph{proposal}. If the program
 finishes successfully and the result satisfies the limits, the host
-\emph{commits}: it publishes the proposal and the response together. Otherwise
-it \emph{keeps} the previous state. A request whose certificate is rejected is
-never executed.
+\emph{commits}: it publishes the proposal and the response together. Otherwise it \emph{keeps} the previous state.
 
-\begin{figure}[H]\centering
+\begin{figure}[tb]\centering
 \begin{tikzpicture}[node distance=6mm and 7mm]
 \node[box,text width=29mm] (client) {Client (human or\\LLM-assisted):\\program, certificate,\\credential, arguments};
 \node[box,right=of client,text width=30mm] (admit) {Admission:\\Bend and BendTT\\check the same\\definitions; C build};
@@ -269,13 +272,14 @@ never executed.
 \draw[flow] (client)--(admit);\draw[flow] (admit)--(worker);\draw[flow] (worker)--(host);
 \node[box,below=8mm of admit,text width=30mm,minimum height=9mm] (rules) {Administrator:\\schema, laws, limits};
 \draw[flow] (rules)--(admit);
+\draw[flow] (rules.west)-|node[pos=.25,below,font=\footnotesize]{basis for proof}(client.south);
 \node[box,below=8mm of host,text width=27mm,minimum height=9mm] (state) {Published state};
 \draw[flow] (host)--(state);
 \draw[flow] (state.west)--node[above,font=\footnotesize]{next request}(state.west-|worker.south)--(worker.south);
 \node[above=1.5mm of admit,font=\footnotesize] {rejected $\Rightarrow$ never executed};
 \end{tikzpicture}
-\caption{Processing of one request. The certificate is checked before anything
-runs; the worker always starts from the current published state, and other
+\caption{Processing of one request. The client writes the certificate from
+the public schema, laws and limits, and it is checked before anything runs; the worker always starts from the current published state, and other
 clients never observe the private proposal.}\label{fig:pipeline}
 \end{figure}
 
@@ -292,7 +296,7 @@ consistency law. A program that reads Bob's index violates the access law even
 if it later gives up and publishes nothing, because rolling back cannot undo an
 observation that has already happened.
 
-\begin{figure}[H]\centering
+\begin{figure}[tb]\centering
 \begin{tikzpicture}[node distance=7mm and 8mm]
 \node[box,text width=33mm] (before) {Published before\\row: ready\\index: ready};
 \node[box,right=of before,text width=48mm] (during) {Private proposal\\remove old index entry,\\insert new entry,\\update row};
@@ -301,7 +305,7 @@ observation that has already happened.
 \node[below=6mm of during,font=\small,align=center,text width=118mm] {Access law: holds at every step. Consistency law: may fail inside the proposal, must hold when published.};
 \end{tikzpicture}
 \caption{One transaction of the running example. The two laws apply at
-different moments.}\label{fig:trace}
+different moments. }\label{fig:trace}
 \end{figure}
 
 \subsection{Data, actions and laws}
@@ -322,6 +326,34 @@ starting state, the context, the proposal and the list of actions performed so
 far (a \emph{prefix} of the execution); and a finished execution, which adds the
 response. An access law constrains every prefix; a consistency law such as the
 index agreement constrains stable states and successful finished executions.
+
+\paragraph{A simple query.}
+Figure~\ref{fig:example} shows a query and the corresponding Bend program, for a
+version of the example without the index. The program requests one action, a read
+from the caller's own table, and \code{respond} finishes with the value or refuses.
+In the certificate, the two \code{\{==\}} prove that the table is the caller's and
+that the column is permitted, and \code{respond\_safe} covers every possible result
+of the read. With \code{"bob"} in place of \code{id}, the first equality cannot be
+proved and the program is rejected. The complete example is in the repository
+(\code{examples/single-read}).
+
+\begin{figure}[tb]
+\scriptsize
+\begin{verbatim}
+SQL:   SELECT available FROM alice WHERE id = 'item';   -- run by Alice
+Bend:  def respond(r: S.Return) -> S.Action:
+         match r:
+           case S.Datum{D.Cell{v}}: S.Finish{v}
+           case _: S.Refuse{D.VAbsent{}}
+       def start(ctx: D.Context, args: D.Value) -> S.Action:
+         D.Context{id, kind} = ctx
+         S.Access{D.ReadCell{D.Application{id}, "item", "available"}, respond}
+Proof: L.Both{C.Both{{==}, {==}}, r => respond_safe(r, D.Context{id, kind})}
+\end{verbatim}
+\caption{A query in SQL, its JayDB2 program and the central step of the
+certificate (imports and general lemmas omitted).}
+\label{fig:example}
+\end{figure}
 
 \subsection{Certificates}
 Let $C$ be the configuration, $\sigma$ the program's source text, $p$ the
@@ -344,9 +376,12 @@ point. If the program has finished, the laws must also hold for the finished
 execution, and a successful result must be a valid state. The proposition
 quantifies over all valid states, so the proof cannot depend on the private data,
 and it is stated over the trace of the actual interpreter, so it covers every
-branch the program can take, including missing data and refusals. Admission also
+branch the program can take, including missing data and refusals. The
+number $n$ is arbitrary and the checkers do not enumerate prefixes: one proof, by
+induction, covers all of them. Admission also
 requires a proof that the program finishes after a finite number of actions; this is a
-logical bound, not a wall-clock deadline.
+logical bound, not a wall-clock deadline. Since termination is undecidable in general, the client supplies this proof, and a
+program without one is rejected even if it would finish.
 
 \subsection{Binding the certificate to the program that runs}
 Checking a certificate is only useful if the checked program is the one
@@ -366,8 +401,9 @@ At run time, a fresh native worker executes the checked Bend functions that
 decode the request, authenticate the caller against the published state,
 interpret the program's actions and finalize the response.
 Finalization checks the structure of the proposal and the encoded size limits
-and computes the exact response bytes. It then emits a typed decision: Commit,
-with the complete next state and response, or Keep. The Rust host owns the
+and computes the exact response bytes. It then emits a typed decision: Commit, with the complete next
+state and response, or Keep, with only the response. Both end the transaction, but
+Keep discards the proposal, for example after a refusal or an exceeded limit. The Rust host owns the
 published state, runs requests one at a time in arrival order, and enacts the
 decision atomically. With optional durable storage, a changed state is written
 and synchronized to disk before the response is sent.
@@ -384,10 +420,10 @@ lost when the service restarts.
 
 By default, programs run on the CPU. On a Linux machine with an NVIDIA GPU, the
 administrator can enable the CUDA backend \cite{cuda}. Bend then evaluates the
-calls the program marks with \code{!} on the GPU, while authentication and
-transaction control remain on the CPU. Admission is unchanged: both checkers
-must accept the Book before any GPU code is generated, and the GPU code is
-fingerprinted together with the executable. A missing or altered artifact or a
+calls the program marks with \code{!} on the GPU, while proof checking, authentication,
+database actions and transaction control remain on the CPU. Admission is unchanged: both checkers
+must accept the Book before any GPU code is generated; that code is compiled during
+admission, not during execution, and fingerprinted together with the executable. A missing or altered artifact or a
 device error discards the proposal; marked computations never fall back silently
 to the CPU.
 
@@ -444,7 +480,7 @@ Table~\ref{tab:apps} lists the four applications. Each has invalid variants
 that violate one specific obligation; a variant is counted as correctly
 rejected only if checking fails at that obligation.
 
-\begin{table}[H]\centering\small
+\begin{table}[tb]\centering\small
 \caption{Certified applications. Lines gives two counts, written
 \emph{program/certificate}: the nonblank lines of the client program and of its
 certificate (with local proof files), excluding shared libraries. They describe
@@ -482,9 +518,7 @@ reads and updates with PostgreSQL and SQLite. \textbf{E5} measures how latency
 grows with the number of stored rows. \textbf{E6} runs the simulation on one CPU
 worker (CPU-1), sixteen CPU workers (CPU-16) and CUDA, and compares it with
 equivalent in-database PostgreSQL PL/pgSQL and SQLite recursive-query versions.
-E6 locates where GPU offloading pays off, checks that the proof obligations
-carry over to CUDA, and compares certified computation with computation inside
-SQL engines.
+
 
 JayDB2 latency is measured from sending a pre-encoded request to receiving the
 complete reply; SQL latency includes executing the statement and fetching the
@@ -506,14 +540,12 @@ Rust 1.98.0 for the host \cite{rust}, Node.js 24.19.0 for staging \cite{node},
 Clang 19.1.1 for native compilation \cite{clang}, Python 3.12.3 for the
 experiment harness \cite{python} and NumPy 2.5.4 for independent numerical reference implementations
 \cite{numpy}. E6 uses CUDA driver \GpuDriverVersion{}, the NVRTC library
-\NvrtcLibraryVersion{} \cite{cuda,nvrtc} and a \GpuCorpusMiB{}~MiB device memory
-pool. The SQL baselines are PostgreSQL 16.15 \cite{postgresrls}, accessed
+\NvrtcLibraryVersion{} \cite{cuda} and a \GpuCorpusMiB{}~MiB device memory
+pool. The SQL baselines are PostgreSQL 16.15 \cite{postgres}, accessed
 through Psycopg 3.3.8 \cite{psycopg}, and SQLite 3.45.1 \cite{sqlite}.
 \end{sloppypar}
 
-Source code, proofs, applications, raw measurements and the scripts that derive
-every number in this article are available in the project repository
-\cite{artifact}.
+
 
 \section{Results}
 \label{sec:results}
@@ -551,7 +583,8 @@ The access checks behave differently from SQL row-level security. In E3, a
 JayDB2 program by which Alice reads or updates Bob's table is rejected at
 admission and returns no value, whereas the equivalent PostgreSQL queries under
 forced RLS return or affect zero rows; in both systems, reading the table back confirms that
-Bob's data are unchanged. SQLite, used without a policy, permits the attempts.
+Bob's data are unchanged. SQLite, which has no
+row-level security and was used without any policy, permits the attempts.
 
 \subsection{RQ3: cost}
 \paragraph{Ordinary calls versus prepared programs (E1, E2).}
@@ -570,11 +603,11 @@ ones because changed states are synchronized to disk before the reply.
 
 \begin{figure}[tb]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.87\linewidth,height=4.4cm,xbar,xmode=log,
+\begin{axis}[width=.87\linewidth,height=3.3cm,xbar,xmode=log,
 symbolic y coords={Prepared read,One preparation,Ordinary read},
 ytick=data,xlabel={Latency (ms, logarithmic scale)},xmin=1,xmax=80000,
 xtick={1,10,100,1000,10000},xticklabels={1,10,100,1000,10000},
-grid=major,bar width=11pt,enlarge y limits=.4,
+grid=major,bar width=8pt,enlarge y limits=.35,
 nodes near coords,point meta=explicit symbolic,
 every node near coord/.append style={font=\small,anchor=west,xshift=2pt},
 tick label style={font=\small},label style={font=\small}]
@@ -586,9 +619,8 @@ tick label style={font=\small},label style={font=\small}]
 (\ordinaryReadMs,Ordinary read) [\num{\OrdinaryReadMedianSeconds} s]};
 \end{axis}
 \end{tikzpicture}
-\caption{Median latency of the read program (volatile storage). Ordinary calls
-repeat checking and compilation; a prepared program pays that cost once
-(preparation takes longer than one ordinary call because it compiles with \code{-O2}). E1
+\caption{Median latency of the read program (volatile storage). Preparation
+takes longer than an ordinary call because it compiles with \code{-O2}. E1
 $n=\OrdinarySamples$; E2 calls $n=\PreparedSamples$, preparations
 $n=\RegistrationSamples$.}
 \label{fig:reuse}
@@ -620,7 +652,11 @@ Table~\ref{tab:sql} shows that a prepared JayDB2 point read costs about
 \ComparisonLargeRows{} rows; updates are also slower. Prepared calls perform no proof
 checking, so this overhead belongs to the prototype's execution path, which
 starts a fresh worker process for each call and handles the whole state; the
-experiment does not apportion it among these causes.
+experiment does not apportion it among these causes. SQLite updates were faster
+with \ComparisonLargeRows{} rows than with \ScalingSmallRows{} in all
+\SessionCount{} sessions. Since a SQLite read takes microseconds at both sizes, the
+difference probably comes from disk synchronization, not from the number of rows,
+but its cause was not isolated.
 
 \begin{table}[tb]\centering\small
 \caption{E3: median point-operation latency (ms), \ComparisonSamples{} calls per
@@ -645,16 +681,13 @@ Volatile reads grow from \num{\ScalingSmallVolatileReadMedianMs} to
 \num{\ScalingMaximumVolatileReadMedianMs}~ms and durable updates from
 \num{\ScalingSmallPersistentUpdateMedianMs} to
 \num{\ScalingMaximumPersistentUpdateMedianMs}~ms. Reading the first key costs
-almost the same as reading the last one. This is consistent with transferring,
-decoding and validating the whole state dominating the growth, although the
-experiment does not separate these costs. The configured limit of
-\StateLimitBytes{} encoded bytes admits at most \StateMaximumRows{} rows of this
-shape (\StateMaximumBytes{} bytes); requests that would exceed it return a
-\code{limit} response and preserve the state.
+almost the same as reading the last one. This suggests that handling the whole state dominates the growth, although the
+experiment does not separate the costs. The limit of \StateLimitBytes{} encoded bytes admits at most
+\StateMaximumRows{} such rows; larger requests return \code{limit} and preserve the state.
 
 \begin{figure}[tb]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.91\linewidth,height=4.9cm,xlabel={Total rows},ylabel={Call latency (ms)},
+\begin{axis}[width=.91\linewidth,height=4.0cm,xlabel={Total rows},ylabel={Call latency (ms)},
 xmin=0,xmax=1150,ymin=0,ymax=58,grid=major,
 xtick={10,300,600,1000,1105},tick label style={font=\small},
 legend style={at={(.03,.97)},anchor=north west,font=\small,draw=none},
@@ -667,7 +700,7 @@ table[x=rows,y=median_ms,y error minus=lower_ms,y error plus=upper_ms]{../.build
 \addlegendentry{Durable update}
 \end{axis}
 \end{tikzpicture}
-\caption{E5: medians and interquartile ranges (error bars, often smaller than
+\caption{E5, JayDB2 only: medians and interquartile ranges (error bars, often smaller than
 the markers) of prepared calls, for two of the four measured conditions.}
 \label{fig:scale}
 \end{figure}
@@ -690,9 +723,7 @@ against \num{\SimulationMidPostgresMs}~ms for PostgreSQL, and SQLite exceeds the
 \SimulationTimeoutSeconds{}~s limit; at the largest size, CUDA finishes in
 \num{\SimulationLargeCudaMs}~ms while PostgreSQL exceeds the limit. The SQL
 versions use PL/pgSQL and recursive queries, so the result concerns
-compute-heavy work inside the database, not ordinary queries. One-time preparation, excluded from the table, took
-\num{\SimulationCpuOnePreparationMs}, \num{\SimulationCpuSixteenPreparationMs}
-and \num{\SimulationCudaPreparationMs}~ms for CPU-1, CPU-16 and CUDA.
+compute-heavy work inside the database, not ordinary queries. Preparation is excluded from the table.
 
 \begin{table}[tb]\centering\footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -707,25 +738,36 @@ earlier timeout.}
 \section{Discussion and Threats to Validity}
 \label{sec:discussion}
 \textbf{Who writes the certificate.} Whether a program runs depends only on the
-checkers, not on who wrote the program and its proof. A certificate written by a
-person and one generated by an LLM are treated the same way, so the producer
-stays outside the trusted base, and JayDB2 could accept certificates from the
-proof-generation tools discussed in Section~\ref{sec:background}. The certificates in this
+checkers, not on who wrote the program and its proof. The producer, person or LLM, stays outside the trusted base, so JayDB2 could accept
+certificates from the tools discussed in Section~\ref{sec:background}. The certificates in this
 work were written with AI assistance (see the declaration at the end), but how
 reliably LLMs generate database certificates was not measured.
 
+\textbf{Trust in the checkers.} A flaw in a checker, whether a person or an AI wrote it, could
+let a false proof through, so the race does not vanish: what is left of it is
+confined to the trusted base T1--T3. That base is the same for every program, so
+effort spent on it protects all programs at once.
+The checkers come from the Bend project, not from this work, and BendTT has a Lean
+proof of consistency, but their implementations are trusted.
+
+\textbf{Trust in the compilers.} T2 is the most delicate assumption. Clang
+can treat undefined behavior differently at \code{-O0} and \code{-O2}, both used here, so
+undefined behavior in the emitted C could make the executable diverge from the
+proved definitions. CompCert \cite{leroy2009} would remove Clang from the trusted base, but the C emitted by Bend uses
+C11 atomics and threads, which CompCert's verified language does not cover, and the
+translation from Bend to C would still be trusted. The tests exercise both levels, but I
+ran no undefined-behavior sanitizers.
+
 \textbf{Scope of the guarantees.} Certificates enforce the laws as the
-administrator wrote them. The security claim concerns modeled observations and
+administrator wrote them: if the laws are incomplete, a program that exploits the
+gap is accepted. The security claim concerns modeled observations and
 publication. It excludes physical timing channels and some
 inferences from responses. In the shared-notes application, all users share one
 state-size limit, so by choosing note sizes and observing \code{limit}
 responses a user can learn the combined size of other users' data, and one user
-can exhaust the shared capacity. The checkers, compilers and host duties are
-trusted, not proved; the agreement of CPU and CUDA results is test evidence,
+can exhaust the shared capacity. The host duties are trusted, not proved; the agreement of CPU and CUDA results is test evidence,
 not a proof that the GPU stack is correct; and the durability of storage after
-crashes and operating-system failures is outside the proofs. Lost-response and
-restart scenarios are tested for the voucher application, but no general crash
-theorem is proved. Termination is logical and gives no bound on time or memory, and the service is
+crashes and operating-system failures is outside the proofs.  Termination is logical and gives no bound on time or memory, and the service is
 serial, so one slow request delays every other client; availability is not
 guaranteed. The schema and laws are fixed.
 
@@ -741,27 +783,23 @@ results only insofar as they are adequate.
 \textbf{Construct and external validity.} JayDB2 and the SQL engines are timed
 through different client interfaces, and the SQL simulation versions have no
 proof checking or authentication. All measurements come from one machine with
-one client and serial requests. The applications are small and have two
-principals each, and line counts describe source size rather than effort.
+one client and serial requests. The applications are small and have two principals each.
 
 \section{Conclusions and Future Work}
 \label{sec:conclusion}
 This work presented JayDB2, an experimental database that executes client
 programs only with machine-checked certificates of administrator-defined access
-and consistency rules. Instead of searching code for flaws, a race that AI
-accelerates on both sides, the database checks before execution that every
-possible run of a program obeys the rules. Theorems checked over the executable admission,
+and consistency rules. Instead of searching code for flaws, the database
+checks before execution that every possible run of a program obeys the rules. Theorems checked over the executable admission,
 interpretation and publication functions bind each certificate to the program
 that runs, to every action it performs and to the state it publishes, under
 explicitly listed assumptions about checkers, compilers and the host (RQ1).
-Four applications show that a single certificate can enforce access at every
-step and, in three of them, consistency across related tables at publication, and
-targeted invalid variants are rejected (RQ2).
+Four applications enforce access at every step and, in three of them, consistency
+across related tables at publication; invalid variants are rejected (RQ2).
 
-The approach is currently expensive (RQ3). Checking and compiling a program
-takes seconds per call; preparation removes this cost from repeated calls, which
-then take milliseconds, but point operations remain slower than PostgreSQL and
-SQLite, and latency grows with the size of the state. For compute-heavy work
+The approach is currently expensive (RQ3). Checking and compiling takes seconds;
+prepared calls take milliseconds, but point operations remain slower than in
+PostgreSQL and SQLite, and latency grows with the state. For compute-heavy work
 the picture reverses: certified programs are faster than equivalent computation
 inside PostgreSQL and SQLite at large sizes, and the GPU backend, which
 preserves the proof obligations, is the fastest at the largest workload.
@@ -769,16 +807,19 @@ preserves the proof obligations, is the fastest at the largest workload.
 Future work should evaluate LLM-generated programs and certificates on unseen
 tasks, recording acceptance rates and correction effort; avoid processing the
 whole state in every call; isolate capacity between users; keep workers alive
-between requests; support schema and policy changes; and strengthen the
-guarantees about the host and about recovery after crashes.
+between requests; support schema and policy changes; strengthen the
+guarantees about the host and about recovery after crashes; and examine the compiled
+code with undefined-behavior sanitizers and at \code{-O2} and \code{-O3}, in cases of
+aliasing, integer overflow and buffer overflow.
 
 \section*{Use of Artificial Intelligence}
-Three AI assistants were used in this work. Claude Opus 5.5 (Anthropic) helped
+Five AI assistants were used in this work. Claude Opus 5.5 (Anthropic) helped
 with planning, technical reviews, code, proofs and writing the article. GPT-6.1
 Sol (OpenAI) helped with code, proofs, tests, benchmark scripts and
 measurements, the article and the slides. Kimi K3.1 Pro (Moonshot AI) helped
-revise the article and the slides. All tests were written by these assistants
-under my direction. The slide illustrations were generated with
+revise the article and the slides. All tests were written by these
+three assistants under my direction. GPT-6.2 Astra (OpenAI) and Gemini 4 Neon (Google)
+helped verify the committee's corrections. The slide illustrations were generated with
 OpenAI's image generation. I reviewed all content and take responsibility for
 it.
 

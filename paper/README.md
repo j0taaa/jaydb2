@@ -2,7 +2,7 @@
 
 The main article is the English SBC manuscript in `main.tex`. The Portuguese
 defense is now an editable **16:9 HTML slide deck**, with 23 main slides and eleven
-slides for questions. The current article has **16 pages including 40 references**.
+slides for questions. The current article has **16 pages including 35 references**.
 Both explain JayDB2 through concrete operations before introducing the formal
 machinery. The article reports AI assistance only in its AI-use declaration, not as a
 result.
